@@ -1,0 +1,55 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ciralia Context</title>
+<style>
+  body { font: 14px/1.5 -apple-system, system-ui, sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+  label { display: block; margin: 1rem 0 .25rem; font-weight: 600; }
+  input[type=text], input[type=password], textarea { width: 100%; padding: .5rem; font: inherit; font-family: ui-monospace, monospace; box-sizing: border-box; }
+  textarea { height: 5rem; resize: vertical; }
+  .row { display: flex; align-items: center; gap: .5rem; margin-top: 1rem; }
+  .row label { margin: 0; font-weight: 600; }
+  button { margin-top: 1.25rem; padding: .5rem 1rem; font: inherit; }
+  p { color: #666; margin: .25rem 0 0; font-size: 13px; }
+  #status { margin-left: .75rem; color: #0a0; }
+  hr { border: 0; border-top: 1px solid #eee; margin: 1.75rem 0; }
+</style>
+
+<h2>Ciralia Context</h2>
+
+<label for="endpoint">Endpoint</label>
+<input id="endpoint" type="text" placeholder="https://ciralia.com/api/context">
+
+<label for="token">CIRALIA_TOKEN</label>
+<input id="token" type="password" placeholder="the value you set with wrangler secret put">
+<p>Stored in <code>chrome.storage.sync</code>. Same token the glasses app uses.</p>
+
+<hr>
+
+<label for="allowlist">Site allowlist</label>
+<textarea id="allowlist" placeholder="switchwithai.com&#10;rishh.com&#10;ciralia.com&#10;localhost"></textarea>
+<p>One hostname per line. <strong>Leave empty to push from every site.</strong>
+   The extension reads the page text of whatever tab you are on — including your
+   bank. If you leave this running all day, fill it in.</p>
+
+<div class="row">
+  <input id="screenshots" type="checkbox">
+  <label for="screenshots">Send screenshots</label>
+</div>
+<p>This is what makes pointing with your finger work — the glasses only have to
+   show <em>where</em>, the screenshot shows <em>what</em>. Downscaled to 1280px
+   wide and deleted after 5 minutes.</p>
+<p>Captured on <kbd>⌘⇧U</kbd>, and automatically when the view changes on a page
+   your cursor is on — a new page, a scroll of 200px, or every 4 minutes.
+   Never on a tab you aren't looking at, and never when this is off.
+   <strong>The allowlist above applies</strong>, so listing your sites there is
+   the way to keep this off everything else.</p>
+
+<hr>
+
+<p id="budget" style="color:#444"></p>
+<p>Cloudflare's free KV tier is ~1000 writes/day. Automatic pushes stop at 800
+   and resume at midnight; <kbd>⌘⇧U</kbd> is never blocked.</p>
+
+<button id="save">Save</button><span id="status"></span>
+
+<script src="options.js"></script>

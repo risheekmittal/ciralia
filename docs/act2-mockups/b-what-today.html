@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ciralia · what should I do today (mockup)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="mockup.css">
+<style>
+.ask{position:absolute;left:640px;top:140px;font-size:46px;font-weight:700;text-align:center;width:1240px}
+.ask small{display:block;font-size:26px;font-weight:400;color:var(--mut);margin-top:6px}
+.chips{position:absolute;left:1260px;top:300px;transform:translateX(-50%);display:flex;gap:16px}
+.chips .chip{font-size:22px;padding:10px 20px;white-space:nowrap;flex:none}
+.answer{position:absolute;left:640px;top:400px;width:1240px}
+.answer h3{margin:0 0 14px;font-size:26px;color:var(--mut);font-weight:600}
+.item{display:flex;gap:20px;align-items:flex-start;padding:18px 0;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.n{flex:none;width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px}
+.item .what{font-size:28px;font-weight:650}
+.item .why{font-size:21px;color:var(--mut);margin-top:4px}
+.src{display:inline-flex;gap:8px;margin-top:8px}
+.src span{font-size:16px;font-weight:700;color:var(--blue);background:#e8f0fe;border-radius:999px;padding:3px 12px}
+</style></head>
+<body><div class="stage">
+  <div class="brand"><span class="pulse"></span>Ciralia</div>
+  <div class="tag">Mockup · Coming by 18 Dec</div>
+
+  <div class="ask t" id="ask">“Aaj mujhe kya karna chahiye?”<small>What should I do today?</small></div>
+  <div class="chips">
+    <span class="chip" id="c1"><i></i>GA4</span><span class="chip" id="c2"><i></i>Search Console</span>
+    <span class="chip" id="c3"><i></i>Google Ads</span><span class="chip" id="c4"><i></i>Gmail</span><span class="chip" id="c5"><i></i>Calendar</span>
+  </div>
+  <div class="answer card t" id="ans">
+    <h3>Three things, most important first</h3>
+    <div class="item t" id="i1"><div class="n">1</div><div><div class="what">Reply to the partnership email before your 4 pm call</div>
+      <div class="why">They asked twice; the call is about the same thing.</div><div class="src"><span>Gmail</span><span>Calendar</span></div></div></div>
+    <div class="item t" id="i2"><div class="n">2</div><div><div class="what">Approve pausing one ad keyword that brings clicks but no sign-ups</div>
+      <div class="why">I've drafted the change; it waits for your approval.</div><div class="src"><span>Google Ads</span><span>GA4</span></div></div></div>
+    <div class="item t" id="i3"><div class="n">3</div><div><div class="what">Fix the ATS checker page title: it slipped on mobile search</div>
+      <div class="why">Visitors who find it on phones are the ones who sign up most.</div><div class="src"><span>Search Console</span><span>GA4</span></div></div></div>
+  </div>
+
+  <div class="overlay card"><div class="hd"><span class="pulse"></span>Ciralia · live</div><div class="now">Listening</div><div class="list"></div></div>
+</div>
+<div class="hint">Space / R to replay</div>
+<script src="timeline.js"></script>
+<script>
+window.RESET = () => { offAll(); now('Listening'); $('.overlay .list').innerHTML = ''; };
+window.STEPS = [
+  [400,  () => on('#ask')],
+  [1100, () => { now('Heard', 'what should I do today'); ev('heard', 'Heard', '“aaj mujhe kya karna chahiye?”'); }],
+  [1600, () => { on('#c1'); now('Reading', 'your accounts'); }],
+  [1950, () => on('#c2')], [2300, () => on('#c3')], [2650, () => on('#c4')], [3000, () => on('#c5')],
+  [3300, () => ev('step', 'Read', 'GA4 · Search Console · Ads · Gmail · Calendar')],
+  [3700, () => { on('#ans'); now('Ready', 'three things for today'); }],
+  [4000, () => on('#i1')], [4600, () => on('#i2')], [5200, () => on('#i3')],
+  [5600, () => ev('done', 'Answered', 'every item says where it came from')],
+];
+</script></body></html>

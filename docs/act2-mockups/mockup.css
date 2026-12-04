@@ -1,0 +1,34 @@
+/* Act 2 mockups: same look as the stage overlay card (stage.js pageHtml / CiraliaOverlay.swift).
+   Fixed 1920×1080 stage for screen recording. Not deployed anywhere. */
+:root{--ink:#14181f;--mut:#6b7280;--line:#e5e7eb;--blue:#1a73e8;--green:#1e8e3e;--amber:#e37400;--red:#d93025;--purple:#8e5bd1;--bg:#eef1f5}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0b1f3a}
+body{font:22px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stage{position:relative;width:1920px;height:1080px;background:var(--bg);overflow:hidden;flex:none;transform-origin:center}
+.card{background:#fff;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.14);padding:22px 26px}
+.tag{position:absolute;top:28px;right:32px;z-index:50;background:#fff;border:2px solid var(--amber);color:var(--amber);font-weight:700;
+  border-radius:999px;padding:8px 18px;font-size:20px;letter-spacing:.02em;box-shadow:0 4px 14px rgba(0,0,0,.08)}
+.brand{position:absolute;top:30px;left:36px;font-weight:700;font-size:22px;display:flex;align-items:center;gap:10px;color:var(--ink)}
+.pulse{width:12px;height:12px;border-radius:50%;background:var(--green);box-shadow:0 0 0 0 rgba(30,142,62,.6);animation:p 1.6s infinite}
+@keyframes p{70%{box-shadow:0 0 0 12px rgba(30,142,62,0)}100%{box-shadow:0 0 0 0 rgba(30,142,62,0)}}
+/* the overlay card, bottom-left, as on the real stage */
+.overlay{position:absolute;left:36px;bottom:36px;width:560px;z-index:40}
+.overlay .hd{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:6px;font-size:20px}
+.overlay .now{font-size:26px;font-weight:700;margin:4px 0 8px;min-height:38px}
+.ev{display:flex;gap:12px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line);font-size:18px}
+.ev:last-child{border-bottom:0}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:8px;flex:none;background:var(--blue)}
+.heard .dot{background:var(--purple)}.done .dot{background:var(--green)}.warn .dot{background:var(--amber)}.confirm .dot{background:var(--red)}
+.st{font-weight:650}.tx{color:var(--mut)}
+/* spoken line, as a subtitle */
+.said{position:absolute;left:0;right:0;margin:0 auto;width:max-content;bottom:60px;background:rgba(20,24,31,.86);color:#fff;border-radius:14px;
+  padding:14px 26px;font-size:30px;font-weight:600;white-space:nowrap;z-index:45}
+.said small{display:block;font-size:20px;font-weight:400;color:#cbd5e1}
+/* timeline helpers: elements start hidden and get .on from the script */
+.t{opacity:0;transform:translateY(12px);transition:opacity .45s ease,transform .45s ease}
+.t.on{opacity:1;transform:none}
+.chip{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--line);border-radius:999px;padding:6px 14px;font-size:18px;font-weight:600;color:var(--mut);background:#fff;transition:all .35s}
+.chip.on{border-color:var(--blue);color:var(--blue);background:#e8f0fe}
+.chip i{width:9px;height:9px;border-radius:50%;background:currentColor;display:inline-block}
+.hint{position:fixed;bottom:8px;right:12px;color:#8aa0bf;font-size:13px;z-index:99}
+@media (max-width:1919px),(max-height:1079px){.stage{transform:scale(var(--fit,1))}}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ciralia · fix slide 4 (mockup)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="mockup.css">
+<style>
+.deck{position:absolute;left:630px;top:110px;width:1254px;height:740px;background:#fff;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.18);overflow:hidden}
+.bar{height:54px;background:#202124;color:#e8eaed;display:flex;align-items:center;padding:0 22px;font-size:18px;gap:14px}
+.bar b{color:#fff}.bar .pg{margin-left:auto;color:#9aa0a6}
+.slide{position:absolute;inset:54px 0 0 0;padding:56px 70px;transition:opacity .5s}
+.slide h2{font-size:58px;margin:0 0 26px;letter-spacing:-.01em}
+.slide p{font-size:28px;color:var(--mut);margin:0}
+/* broken: overflowing title, missing image, misaligned bars */
+.broken h2{white-space:nowrap;font-size:92px;color:#14181f;transform:translateX(40px)}
+.broken .img{margin-top:30px;width:560px;height:300px;border:3px dashed #d0d4da;border-radius:14px;display:flex;align-items:center;justify-content:center;color:var(--red);font-size:26px;font-weight:600;background:#fafafa}
+.broken .bars{position:absolute;right:80px;top:280px;display:flex;gap:26px;align-items:flex-end;height:330px;transform:rotate(-4deg)}
+.broken .bars div{width:70px;background:#c4c7cc;border-radius:6px 6px 0 0}
+.broken .lbl{position:absolute;right:120px;top:270px;font-size:30px;color:#999;letter-spacing:6px;transform:rotate(-4deg)}
+.fixed{opacity:0}
+.fixed .row{display:flex;gap:60px;margin-top:40px;align-items:flex-end}
+.fixed .bars{display:flex;gap:30px;align-items:flex-end;height:330px;padding-bottom:6px;border-bottom:3px solid var(--line)}
+.fixed .bars div{width:96px;border-radius:10px 10px 0 0;background:var(--blue);position:relative}
+.fixed .bars div span{position:absolute;bottom:-46px;left:50%;transform:translateX(-50%);font-size:20px;color:var(--mut);white-space:nowrap}
+.fixed .bars div:nth-child(2){background:#4b8ff0}.fixed .bars div:nth-child(3){background:#8ab4f8}
+.fixed .note{max-width:470px;font-size:25px;color:var(--ink)}
+.fixed .note li{margin-bottom:14px}
+.flash{position:absolute;inset:54px 0 0 0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:fl .6s ease}
+@keyframes fl{0%{opacity:0}40%{opacity:.9}100%{opacity:0}}
+.meet{position:absolute;right:36px;bottom:36px;width:300px;height:180px;border-radius:16px;background:#3c4043;color:#e8eaed;display:flex;align-items:flex-end;padding:12px 16px;font-size:18px;box-shadow:0 8px 30px rgba(0,0,0,.2)}
+</style></head>
+<body><div class="stage">
+  <div class="brand"><span class="pulse"></span>Ciralia</div>
+  <div class="tag">Mockup · Coming by 18 Dec</div>
+
+  <div class="deck">
+    <div class="bar"><b>Investor pitch</b> · presenting <span class="pg" id="pg">Slide 4 of 12</span></div>
+    <div class="slide broken" id="broken">
+      <h2>Why now: the market is moving</h2>
+      <div class="img">⚠ Image failed to load: chart_v3_final.png</div>
+      <div class="lbl">GROWTH ###</div>
+      <div class="bars"><div style="height:120px"></div><div style="height:60px"></div><div style="height:250px"></div></div>
+    </div>
+    <div class="slide fixed" id="fixed">
+      <h2>Why now: the market is moving</h2>
+      <p>Hiring teams screen first with software. Candidates need to pass it.</p>
+      <div class="row">
+        <div class="bars"><div style="height:140px"><span>2024</span></div><div style="height:230px"><span>2025</span></div><div style="height:330px"><span>2026</span></div></div>
+        <ul class="note"><li>Chart rebuilt from the deck's own data table</li><li>Title fitted to the slide</li><li>Fonts and colours match slides 1–3</li></ul>
+      </div>
+    </div>
+    <div class="flash" id="flash"></div>
+  </div>
+
+  <div class="meet">Client · Google Meet</div>
+
+  <div class="overlay card"><div class="hd"><span class="pulse"></span>Ciralia · live</div><div class="now">Listening</div><div class="list"></div></div>
+  <div class="said t" id="said">“Ciralia, slide 4 theek karo.”<small>Ciralia, fix slide 4.</small></div>
+</div>
+<div class="hint">Space / R to replay</div>
+<script src="timeline.js"></script>
+<script>
+window.RESET = () => { offAll(); $('#broken').style.opacity = 1; $('#fixed').style.opacity = 0; now('Listening'); $('.overlay .list').innerHTML = ''; };
+window.STEPS = [
+  [600,  () => on('#said')],
+  [1300, () => { now('Heard', 'fix slide 4'); ev('heard', 'Heard', '“slide 4 theek karo”'); }],
+  [2300, () => { $('#said').classList.remove('on'); now('Looking', 'slide 4: title overflows, chart image missing'); ev('step', 'Found', 'title overflows · chart image missing'); }],
+  [3900, () => { now('Rebuilding', 'chart from the deck’s data table'); ev('step', 'Rebuilding', 'chart from the data table'); }],
+  [5200, () => { $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
+                 $('#broken').style.opacity = 0; $('#fixed').style.opacity = 1; }],
+  [5500, () => { now('Fixed', 'slide 4 re-rendered, on your screen'); ev('done', 'Fixed', 'slide 4 re-rendered'); }],
+];
+</script></body></html>

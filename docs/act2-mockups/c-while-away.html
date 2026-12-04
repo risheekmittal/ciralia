@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Ciralia · while you were away (mockup)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="mockup.css">
+<style>
+.wrap{position:absolute;left:50%;top:150px;transform:translateX(-50%);width:1200px}
+.wrap h1{font-size:54px;margin:0 0 6px}
+.wrap .sub{font-size:24px;color:var(--mut);margin-bottom:30px}
+.done{display:flex;gap:22px;align-items:flex-start;margin-bottom:22px}
+.tick{flex:none;width:54px;height:54px;border-radius:50%;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;transform:scale(.4);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.done.on .tick{transform:scale(1)}
+.done .what{font-size:30px;font-weight:650}
+.done .how{font-size:21px;color:var(--mut);margin-top:4px}
+.pill{display:inline-block;margin-top:10px;font-size:16px;font-weight:700;border-radius:999px;padding:4px 12px}
+.pill.you{background:#e6f4ea;color:var(--green)}.pill.wait{background:#fef7e0;color:var(--amber)}
+.done .card{flex:1}
+</style></head>
+<body><div class="stage">
+  <div class="brand"><span class="pulse"></span>Ciralia</div>
+  <div class="tag">Mockup · Coming by 18 Dec</div>
+  <div class="wrap">
+    <h1 class="t" id="h">While you were away</h1>
+    <div class="sub t" id="s">3 things done since 11:40. Nothing shipped without you.</div>
+    <div class="done t" id="d1"><div class="tick">✓</div><div class="card"><div class="what">Ads change approved and applied</div>
+      <div class="how">Paused one keyword with clicks but no sign-ups. You tapped Approve on Telegram at 14:02.</div><span class="pill you">Approved by you</span></div></div>
+    <div class="done t" id="d2"><div class="tick">✓</div><div class="card"><div class="what">Security fix: pull request opened</div>
+      <div class="how">The weekly security watch found an outdated dependency. The fix is a PR; nothing merged.</div><span class="pill wait">Waiting for your merge</span></div></div>
+    <div class="done t" id="d3"><div class="tick">✓</div><div class="card"><div class="what">Article drafted: “How an ATS reads your resume”</div>
+      <div class="how">From this week's top search questions. In your review queue, not published.</div><span class="pill wait">Waiting for your review</span></div></div>
+  </div>
+</div>
+<div class="hint">Space / R to replay</div>
+<script src="timeline.js"></script>
+<script>
+window.RESET = () => offAll();
+window.STEPS = [
+  [300, () => on('#h')], [700, () => on('#s')],
+  [1300, () => on('#d1')], [2200, () => on('#d2')], [3100, () => on('#d3')],
+];
+</script></body></html>

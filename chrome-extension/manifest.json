@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "Ciralia Context",
+  "version": "1.2",
+  "description": "Pushes what you're looking at and pointing at \u2014 URL, DOM, hovered element, screenshot \u2014 to Ciralia when you ask (\u2318\u21e7U or toolbar). Never in the background.",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "options_page": "options.html",
+  "action": {
+    "default_title": "Push context + screenshot to Ciralia now"
+  },
+  "commands": {
+    "push-context": {
+      "suggested_key": {
+        "default": "Ctrl+Shift+U",
+        "mac": "Command+Shift+U"
+      },
+      "description": "Push current page, pointer and screenshot to Ciralia"
+    }
+  }
+}
