@@ -12,11 +12,11 @@ Built for **Build with Google Gemini** (Hack2skill), December 2026.
 The demo video's first act is real footage of this flow on a live site
 ([switchwithai.com](https://www.switchwithai.com)):
 
-1. **Point.** A Chrome extension sends the element under your cursor to Ciralia.
+1. **Point.** Rest the cursor on part of your site for a second: the Chrome extension hands that element to Ciralia (on your own allowlisted sites, in presenter mode only), and a green outline shows what was sent.
 2. **Ask, in Hinglish.** *"Ciralia, isko dekho. Competitors check karo aur iske liye better font dhoondo."*
-   Gemini proposes three options, each rendered on the real page, next to two competitors'
-   pages, with a reason drawn from the site's real visitors (the phone/desktop split from
-   Microsoft Clarity, stated only when there is enough data).
+   Gemini proposes three options, each rendered on the real page **on desktop and on a phone**,
+   next to two competitors' pages, with a reason drawn from the site's real visitors (the
+   phone/desktop split from Microsoft Clarity, stated only when there is enough data).
 3. **Pick.** *"Doosra wala"* (the second one) previews it **on your screen only**.
 4. **Veto.** *"Ruko"* (wait) takes the preview off. A bare *"haan"* (yes) is refused:
    *"For a live site I need the exact words."*
@@ -70,7 +70,8 @@ flowchart LR
 | Stage: options, preview, live patch, PR, rollback | `worker/stage.js` | Live |
 | Safety layer (approval phrase, negation, grounding) | `worker/voice_guard.js` (excerpt) | Live |
 | Client-call heads-up | `worker/headsup.js` | Live |
-| Mac stage agent (window tiling) and overlay card | `mac/` | Live |
+| Mac stage: one-command setup, window tiling, phone mirror, a status card that moves out of the way of whatever you point at | `mac/` | Live |
+| KV storage that overflows to D1 instead of failing at the free daily write limit | `worker/kv_overflow.js` | Live |
 | Chrome extension (element under the cursor) | `chrome-extension/` | Live |
 | ADK multi-agent (root + growth operator, ads analyst, researcher with Google Search) | `agent/reasoner.py` | Live, on a VM |
 | ADK agents on Vertex AI Agent Engine, inside Gemini Enterprise | | By 18 Dec |
@@ -82,7 +83,7 @@ Needs Node 20 or later. No accounts, keys or network.
 
 ```sh
 ./scripts/test-stage.sh          # the stage: pick → ruko → re-pick → deploy → rehne do, CSS safety, Hindi words
-cd worker && node --test headsup.test.mjs
+cd worker && node --test headsup.test.mjs kv_overflow.test.mjs
 ```
 
 `test-stage.sh` copies the stage into a scratch directory with a stub browser, because the
@@ -96,6 +97,8 @@ module imports Cloudflare's Playwright binding, which only exists inside a Worke
   no way to write through it.
 - **See that the stage is locked.** Every stage and voice endpoint answers 401 without the owner's token:
   `curl -i https://ciralia.com/api/stage/state`
+- **Every screen shows what Ciralia understood, not the raw transcript.** The transcript still
+  travels to the Worker, because approvals are matched against it.
 - **Read the safety layer.** `worker/voice_guard.js` is the code that decides whether something you said
   counts as an approval.
 - **Open the Act 2 mockups** in `docs/act2-mockups/` (open any `.html` in Chrome; Space replays).

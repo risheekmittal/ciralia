@@ -82,8 +82,26 @@ object UserSpeech {
         return buffer.toString().trim()
     }
 
-    /** Kept for callers that read this as "what was said recently". */
-    fun recent(): String = current()
+    /**
+     * The last finished utterance, kept briefly after the turn boundary.
+     *
+     * Live often ends a turn on a spoken "On it." and sends the tool call a few
+     * seconds later, after endUtterance() has already emptied the buffer. The
+     * guard then saw no transcript and refused a request the wearer had just made
+     * ("deploy." heard, call 8 s later, refused). clear() still wipes this, so a
+     * deploy or rollback that has been acted on can never confirm a later one.
+     */
+    private const val LAST_GRACE_MS = 12_000L
+    private var lastUtterance = ""
+    @Volatile private var lastUtteranceAt = 0L
+
+    /** What was said recently: the utterance in progress, else the one that just ended. */
+    @Synchronized
+    fun recent(): String {
+        val now = current()
+        if (now.isNotEmpty()) return now
+        return if (System.currentTimeMillis() - lastUtteranceAt <= LAST_GRACE_MS) lastUtterance else ""
+    }
 
     /**
      * Called at a real turn boundary, which is more reliable than any timeout.
@@ -92,10 +110,21 @@ object UserSpeech {
      */
     @Synchronized
     fun endUtterance() {
+        val said = buffer.toString().trim()
+        if (said.isNotEmpty() && System.currentTimeMillis() - lastAppendAt <= STALE_MS) {
+            lastUtterance = said
+            lastUtteranceAt = System.currentTimeMillis()
+        }
         buffer.setLength(0)
         lastAppendAt = 0
     }
 
+    /** Burn everything, including the grace copy: used once a change has been acted on. */
     @Synchronized
-    fun clear() = endUtterance()
+    fun clear() {
+        buffer.setLength(0)
+        lastAppendAt = 0
+        lastUtterance = ""
+        lastUtteranceAt = 0
+    }
 }

@@ -26,13 +26,18 @@ screen_size() {   # → "W H" of the main display (points)
   osascript -e 'tell application "Finder" to get bounds of window of desktop' | awk -F', ' '{print $3, $4}'
 }
 
-ensure_scrcpy() {
-  if ! pgrep -x scrcpy >/dev/null; then
-    if ! adb get-state >/dev/null 2>&1; then log "phone not connected over adb — skipping mirror"; return 1; fi
-    # Phone audio comes to the Mac too, so Ciralia's voice can reach the call when routed to media.
-    scrcpy --window-title "Phone" --stay-awake --no-control >/dev/null 2>&1 &
-    sleep 3
-  fi
+# The phone mirror. macOS does not expose scrcpy's window to the accessibility API (a bare
+# command-line binary, not an app bundle), so it cannot be moved after the fact: scrcpy places
+# itself at launch instead. A mirror already running elsewhere is restarted in the right spot.
+ensure_scrcpy() {   # $1..$4 = x y w h of the phone column
+  if ! adb get-state >/dev/null 2>&1; then log "phone not connected over adb — skipping mirror"; return 1; fi
+  pkill -x scrcpy 2>/dev/null; sleep 0.5
+  # scrcpy 3 refuses --stay-awake together with --no-control, so the phone is kept awake through
+  # adb instead, and the mirror stays view-only (a stray click on it cannot tap the phone).
+  adb shell svc power stayon usb >/dev/null 2>&1
+  scrcpy --window-title "Phone" --no-control --window-x "$1" --window-y "$2" \
+         --window-width "$3" --window-height "$4" >"${HOME}/.ciralia/stage-logs/scrcpy.log" 2>&1 &
+  sleep 2
 }
 
 # Open a Chrome window: app mode (no address bar, so no token on screen) or a normal tab window.
@@ -62,15 +67,51 @@ end tell
 EOF
 }
 
+# The phone-width preview window (mobile_preview) is tracked by Chrome window id: its page title is
+# the same as the desktop site window's, so a title match could grab the wrong one.
+MOBILE_ID="${HOME}/.ciralia/stage-mobile-window"
+mobile_id() { local id="$(cat "$MOBILE_ID" 2>/dev/null)"; print -r -- "${id:-0}"; }
+
+# The desktop site window: titled like the site, and not the phone-width one.
+place_site() {   # $1..$4 = x y w h
+  osascript -e "tell application \"$CHROME\" to set bounds of (first window whose name contains \"SwitchWithAI\" and id is not $(mobile_id)) to {$1, $2, $(($1 + $3)), $(($2 + $4))}" >/dev/null 2>&1
+}
+
+# After a pick: the same presenter preview at phone width, over the feed column, so the screen
+# reads phone mirror | mobile view | desktop view. The page re-polls its CSS every 2.5 s, so the
+# window follows deploy and rollback by itself.
+mobile_preview() {   # $1 = site url (?ciralia_presenter=1)
+  read W H <<< "$(screen_size)"
+  local top=25; local h=$((H - top)) pw=$((W * 22 / 100)) fw=$((W * 28 / 100))
+  local mw=$(( fw < 430 ? fw : 430 )); local x=$(( pw + (fw - mw) / 2 ))
+  local id="$(mobile_id)"
+  if [[ "$(osascript -e "tell application \"$CHROME\" to return (exists window id $id)" 2>/dev/null)" != "true" ]]; then
+    chrome_window "$1" app
+    id="$(osascript -e "tell application \"$CHROME\" to return id of front window" 2>/dev/null)"
+    print -r -- "$id" > "$MOBILE_ID"
+  fi
+  osascript -e "tell application \"$CHROME\" to set bounds of window id $id to {$x, $top, $((x + mw)), $((top + h))}" \
+            -e "tell application \"$CHROME\" to set index of window id $id to 1" >/dev/null 2>&1
+  log "mobile view: $1 (window $id)"
+}
+
 layout_split() {   # $1 = site url
   read W H <<< "$(screen_size)"
-  local top=25 h=$((H - top))
-  local pw=$((W * 22 / 100)) fw=$((W * 28 / 100)) sw=$((W - pw - fw))
-  ensure_scrcpy && place scrcpy "Phone" 0 $top $pw $h
+  local top=25; local h=$((H - top))
+  local pw=$((W * 22 / 100)) fw=$((W * 28 / 100)); local sw=$((W - pw - fw))
+  ensure_scrcpy 0 $top $pw $h
+  # One feed and one site window per layout: close the ones the last layout opened.
+  osascript -e "tell application \"$CHROME\" to close (every window whose name contains \"Ciralia · session\")" >/dev/null 2>&1
+  local old="$(cat "${HOME}/.ciralia/stage-site-window" 2>/dev/null)"
+  [[ -n "$old" ]] && osascript -e "tell application \"$CHROME\" to close window id $old" >/dev/null 2>&1
   chrome_window "${CIRALIA_BASE}/api/stage/feed?token=${CIRALIA_TOKEN}" app
   place "$CHROME" "Ciralia · session" $pw $top $fw $h
   chrome_window "$1" tab
-  place "$CHROME" "SwitchWithAI" $((pw + fw)) $top $sw $h
+  # Place the window just opened (front window), whatever site it is: placing by title moved an
+  # older SwitchWithAI window and left a new ciralia.com one on top of the phone and the feed.
+  local sid="$(osascript -e "tell application \"$CHROME\" to return id of front window" 2>/dev/null)"
+  print -r -- "$sid" > "${HOME}/.ciralia/stage-site-window"
+  osascript -e "tell application \"$CHROME\" to set bounds of window id $sid to {$((pw + fw)), $top, $W, $((top + h))}" >/dev/null 2>&1
   log "split: phone | feed | site"
 }
 
@@ -84,10 +125,15 @@ open_fullscreen() {   # $1 = path on the Worker
 back_to_split() {
   osascript -e "tell application \"$CHROME\" to close (every window whose name contains \"Ciralia · compare\")" >/dev/null 2>&1
   read W H <<< "$(screen_size)"
-  local top=25 h=$((H - top)) pw=$((W * 22 / 100)) fw=$((W * 28 / 100))
-  place scrcpy "Phone" 0 $top $pw $h
+  local top=25; local h=$((H - top)) pw=$((W * 22 / 100)) fw=$((W * 28 / 100))
   place "$CHROME" "Ciralia · session" $pw $top $fw $h
-  place "$CHROME" "SwitchWithAI" $((pw + fw)) $top $((W - pw - fw)) $h
+  local sid="$(cat "${HOME}/.ciralia/stage-site-window" 2>/dev/null)"
+  if [[ -n "$sid" ]] && [[ "$(osascript -e "tell application \"$CHROME\" to return (exists window id $sid)" 2>/dev/null)" == "true" ]]; then
+    osascript -e "tell application \"$CHROME\" to set bounds of window id $sid to {$((pw + fw)), $top, $W, $((top + h))}" \
+              -e "tell application \"$CHROME\" to set index of window id $sid to 1" >/dev/null 2>&1
+  else
+    place_site $((pw + fw)) $top $((W - pw - fw)) $h
+  fi
   log "back to split"
 }
 
@@ -114,6 +160,7 @@ for c in json.load(sys.stdin).get("cmds",[]):
       layout_split)    layout_split "$arg" ;;
       open_fullscreen) open_fullscreen "$arg" ;;
       back_to_split)   back_to_split ;;
+      mobile_preview)  mobile_preview "$arg" ;;
       *)               log "skipped unknown command: $cmd" ;;
     esac
     last="$id"; print -r -- "$id" > "$LAST"

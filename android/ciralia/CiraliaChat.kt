@@ -56,6 +56,8 @@ object CiraliaChat {
         val source: Source,
         val ts: Long = System.currentTimeMillis(),
         val pending: Boolean = false,
+        /** One line of what the agent did for this reply: intent · model · time. */
+        val trace: String? = null,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -96,6 +98,7 @@ object CiraliaChat {
                         source = runCatching { Source.valueOf(o.optString("s")) }
                             .getOrDefault(Source.Voice),
                         ts = o.optLong("ts"),
+                        trace = o.optString("tr", "").ifBlank { null },
                     ))
                 }
             }
@@ -123,6 +126,7 @@ object CiraliaChat {
                     arr.put(JSONObject().apply {
                         put("u", it.fromUser)
                         put("t", it.text)
+                        it.trace?.let { tr -> put("tr", tr) }
                         put("s", it.source.name)
                         put("ts", it.ts)
                     })
@@ -152,9 +156,9 @@ object CiraliaChat {
         add(Message(fromUser = true, text = text.trim(), source = source))
     }
 
-    fun ciralia(text: String, source: Source = Source.Voice) {
+    fun ciralia(text: String, source: Source = Source.Voice, trace: String? = null) {
         if (text.isBlank()) return
-        add(Message(fromUser = false, text = text.trim(), source = source))
+        add(Message(fromUser = false, text = text.trim(), source = source, trace = trace))
     }
 
     fun system(text: String) {
@@ -204,8 +208,10 @@ object CiraliaChat {
                             Message(false, t.user, Source.System, t.ts))
                         continue
                     }
-                    if (t.user.isNotBlank()) add(
-                        Message(true, t.user, Source.Voice, t.ts))
+                    // What Ciralia understood, never the raw transcript; old turns have only `user`.
+                    val said = t.understood.ifBlank { t.user }
+                    if (said.isNotBlank()) add(
+                        Message(true, said, Source.Voice, t.ts))
                     if (t.speak.isNotBlank()) add(
                         Message(false, t.speak, Source.Voice, t.ts))
                 }
@@ -261,7 +267,7 @@ object CiraliaChat {
                 system("Could not reach Ciralia.")
                 return@launch
             }
-            ciralia(reply.speak, Source.Typed)
+            ciralia(reply.speak, Source.Typed, CiraliaClient.lastIfFresh()?.trace)
 
             // Typed changes get followed too, but silently — you are looking at
             // the screen, so the stages belong on it, not in your ear.

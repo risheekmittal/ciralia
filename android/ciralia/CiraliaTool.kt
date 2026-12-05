@@ -60,10 +60,11 @@ object CiraliaTool {
         Log.d(TAG, "request=\"$request\" needsImage=$wantsImage frame=${frame?.length ?: 0}B")
 
         if (wantsImage && frame == null) {
-            // Say so. Silently answering a "what does this say" from no image at
-            // all is how a model ends up describing something that isn't there.
-            return ToolResult.Success(
-                "I could not get a picture from the glasses, so tell me what you are looking at.")
+            // No glasses picture. At the desk, "isko dekho" means the element under
+            // the cursor, which the worker already has from the Chrome extension, so
+            // the request still goes, as text only. The worker answers from what it
+            // has and never from an old frame (LatestFrame is not used here).
+            Log.w(TAG, "no glasses frame for \"$request\" — sending without an image")
         }
 
         val reply = CiraliaClient.send(request, frame)

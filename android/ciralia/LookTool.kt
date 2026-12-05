@@ -53,9 +53,13 @@ object LookTool {
         val bitmap = Glance.capture(reuseRecent = false, fullResolution = true)
         if (bitmap == null) {
             Log.w(TAG, "capture failed")
+            // Usually the glasses are simply not connected, at a desk. Steer to the path that
+            // works there instead of announcing a failure the wearer did not cause.
             return ToolResult.Failure(
-                "The camera didn't return a photo. Tell the user the capture failed and do not " +
-                "guess what they are looking at.")
+                "No photo: the glasses camera is not available (the glasses may not be connected). " +
+                "If the user means something on their computer, call ciralia with their words: it " +
+                "sees what is under their mouse cursor. Otherwise say the glasses camera is not " +
+                "available, and do not guess what they are looking at.")
         }
 
         // Awaited, not fired and forgotten. This function's return value IS the

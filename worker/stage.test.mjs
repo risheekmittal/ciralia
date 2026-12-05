@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { sanitizeCss, scopeCss, pickNumber, choosePatch, stagePick, stageDeployPatch, stageRollback,
          loadState, STATE_KEY, blankState, handlePatchJs, saidHindiYes, deviceSplit, parseOptions,
-         stageCompare, CLARITY_DAILY_KEY, siteFromUrl } from './stage.js';
+         stageCompare, CLARITY_DAILY_KEY, siteFromUrl, handleStage } from './stage.js';
 
 function mkDeps() {
   const kv = { 'pad:sites': { switchwithai: { domain: 'switchwithai.com', repo: 'o/fe', branch: 'pad-test' } } };
@@ -81,7 +81,7 @@ test('pick → preview only for the presenter → deploy: live for everyone + PR
   assert.equal(pub, '');                                                                       // visitors see nothing yet
   const pre = await (await handlePatchJs(null, ENV, new URL('https://ciralia.com/api/patch.js?css=1&site=switchwithai&presenter=1'), deps)).text();
   assert.match(pre, /font-family:serif/);
-  assert.equal(st.cmds.at(-1).cmd, 'back_to_split');
+  assert.deepEqual(st.cmds.slice(-2).map(c => c.cmd), ['back_to_split', 'mobile_preview']);
 
   const dep = await stageDeployPatch(ENV, deps, { args: { stage_patch: pick.patch_id } }, { heard: 'deploy kar do' });
   assert.match(dep.speak, /live now, and the PR .* open — number 42/);
@@ -138,7 +138,7 @@ test('the video\'s veto: pick → "ruko" takes the preview off → the same opti
   assert.match(await presenterCss(), /font-family:serif/);
 
   // worker.js sends "ruko" (a cancel while the pick's confirm window is open) to stageRollback.
-  const ruko = await stageRollback(ENV, deps, { intent: 'rollback', args: {} }, { heard: 'ruko' });
+  const ruko = await stageRollback(ENV, deps, { intent: 'rollback', args: {} }, { heard: 'रुको अभी नहीं' });
   assert.ok(ruko && ruko.ok);
   assert.equal(await presenterCss(), '');                                  // the preview is gone
   let st = await loadState(ENV, deps);
@@ -151,6 +151,10 @@ test('the video\'s veto: pick → "ruko" takes the preview off → the same opti
 
   const dep = await stageDeployPatch(ENV, deps, { args: { stage_patch: again.patch_id } }, { heard: 'deploy kar do' });
   assert.match(dep.speak, /number 7/);
+  // The overlay shows what was understood, never the raw transcript.
+  const said = (await loadState(ENV, deps)).events.filter(e => e.kind === 'heard').map(e => `${e.step}: ${e.text}`);
+  assert.deepEqual(said, ['Understood: Option 2: Fraunces serif', 'Understood: Stop, not now',
+    'Understood: Option 2: Fraunces serif', 'Confirmed: Deploy it']);
   st = await loadState(ENV, deps);
   assert.deepEqual(st.patches.map(p => p.status), ['rolled_back', 'live']);
 });
@@ -237,4 +241,50 @@ test('pointing at a site that is not connected is refused, never filed under ano
     { heard: 'better font', browser: { url: 'https://example.org/', pointer: { selector: 'h1', text: 'Hi' } } });
   assert.equal(r.ok, false);
   assert.match(r.speak, /example\.org isn't connected/);
+});
+
+test('"isko" needs a fresh cursor: a report minutes old is refused, and steps name their source', async () => {
+  const deps = mkDeps();
+  deps.kv[STATE_KEY] = blankState();
+  deps.callModel = async () => '{"options":[{"label":"Newsreader serif","why":"w","css":"font-family:Newsreader !important"}]}';
+  const ptr = { selector: 'h1', text: 'Your resume.' };
+  const stale = await stageCompare({ ...ENV, BROWSER: null }, deps, { args: { request: 'better font' } },
+    { heard: 'isko dekho', browser: { url: 'https://www.switchwithai.com/', pointer: ptr, pointer_age_s: 1200 } });
+  assert.equal(stale.ok, false);
+  assert.match(stale.speak, /Point at it again/);
+  assert.match((await loadState(ENV, deps)).events.at(-1).text, /20 min ago/);
+  const fresh = await stageCompare({ ...ENV, BROWSER: null }, deps, { args: { request: 'better font' } },
+    { heard: 'isko dekho', browser: { url: 'https://www.switchwithai.com/', pointer: ptr, pointer_age_s: 8 } });
+  assert.ok(fresh.ok);
+  const ev = (await loadState(ENV, deps)).events;
+  const src = Object.fromEntries(ev.filter(e => e.src).map(e => [e.step, e.src]));
+  assert.equal(src['Target locked'], 'Chrome extension');
+  assert.equal(src['Asking Gemini'], 'Gemini on Vertex AI');
+  assert.ok(ev.some(e => e.step === 'Rendering' && e.kind === 'work'));
+});
+
+test('a pick also opens the phone-width preview; the overlay knows whether the mic is really on', async () => {
+  const deps = mkDeps();
+  const s = blankState();
+  s.options = { site: 'switchwithai', page_url: 'https://www.switchwithai.com/', selector: 'h1', target_text: 'T', request: 'font',
+    options: [{ n: 1, label: 'Serif', css: 'h1 { font-family:serif }' }] };
+  deps.kv[STATE_KEY] = s;
+  await stagePick(ENV, deps, { args: { choice: 1 } }, { heard: 'pehla' });
+  let st = await loadState(ENV, deps);
+  const cmd = st.cmds.find(c => c.cmd === 'mobile_preview');
+  assert.equal(cmd.args.site_url, 'https://switchwithai.com/?ciralia_presenter=1');
+  assert.ok(st.events.some(e => e.step === 'Mobile view'));
+
+  const call = async (sub, method = 'GET', body) => {
+    const url = new URL(`https://ciralia.com/api/stage/${sub}`);
+    const r = await handleStage(new Request(url, { method, body: body ? JSON.stringify(body) : undefined }), ENV, url, sub, deps);
+    return r.json();
+  };
+  assert.equal((await call('state')).presence, null);                         // never told: not listening
+  await call('presence', 'POST', { listening: true });
+  assert.equal((await call('state')).presence.listening, true);
+  await call('reset', 'POST');
+  assert.equal((await call('state')).presence.listening, true);               // a stage reset is not the mic
+  await call('presence', 'POST', { listening: false });
+  assert.equal((await call('state')).presence.listening, false);
 });

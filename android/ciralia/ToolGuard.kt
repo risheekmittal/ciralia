@@ -103,6 +103,14 @@ object ToolGuard {
             return Verdict(true)
         }
 
+        // `ciralia`: real speech is enough. The model rewrites short replies into
+        // its own words ("doosra wala" -> "Use Playfair Display"; Hinglish arrives
+        // in Devanagari), so lexical overlap refused requests the wearer really
+        // made. The worker grounds every request against `user_said` itself, acts
+        // on the transcript when they differ, and holds live changes to the exact
+        // phrase, so the consequential check still happens where it always did.
+        if (toolName == ToolDeclarations.CIRALIA) return Verdict(true)
+
         // Otherwise fall back to the worker's rule: does the request share any
         // real words with what was actually said?
         val asked = contentWords(args.values.joinToString(" ") { it?.toString().orEmpty() })
@@ -118,7 +126,9 @@ object ToolGuard {
     }
 
     private fun contentWords(s: String?): Set<String> =
-        (s ?: "").lowercase().replace(Regex("[^a-z0-9 ]"), " ").split(Regex("\\s+"))
-            .filter { it.length > 2 && it !in STOPWORDS }
+        // Letters of any script, not just a-z: a Devanagari transcript used to strip
+        // to nothing and every Hindi request was refused as "no transcript".
+        (s ?: "").lowercase().replace(Regex("[^\\p{L}\\p{M}\\p{N} ]"), " ").split(Regex("\\s+"))
+            .filter { (it.length > 2 || it.any { c -> c.code > 0x7F }) && it !in STOPWORDS }
             .toSet()
 }

@@ -183,5 +183,30 @@ chrome.commands.onCommand.addListener(async cmd => {
   pushManual(tab);
 });
 
-// Deliberately no tabs.onActivated, no tabs.onUpdated, no hover listener.
-// Browsing is not a request.
+// Deliberately no tabs.onActivated, no tabs.onUpdated. Browsing is not a request.
+//
+// The one exception is the stage: on an allowlisted site opened in presenter mode, resting the
+// cursor on an element for a second (content.js) is a request, the same as ⌘⇧U. Pointer only, no
+// page HTML or screenshot, one write, counted against the daily budget, and never when the
+// allowlist is empty ("every site").
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg?.type === 'ciralia-dwell' && sender.tab) pushPointer(sender.tab);
+});
+
+async function pushPointer(tab) {
+  const { endpoint, token, allowlist } = await config();
+  if (!token || !allowlist.length || !allowed(tab.url, allowlist)) return;
+  if (!(await spend(1))) return;
+  let data;
+  try { data = await chrome.tabs.sendMessage(tab.id, { type: 'ciralia-collect', domCap: 0 }); }
+  catch { return; }
+  if (!data || !data.pointer) return;
+  delete data.html;
+  try {
+    const r = await post(endpoint, token, { source: 'browser', ...data, trigger: 'dwell' });
+    if (r.ok) {
+      badge('✓', '#0a0', 1200);
+      chrome.tabs.sendMessage(tab.id, { type: 'ciralia-flash' }).catch(() => {});
+    }
+  } catch { /* offline: the next dwell or ⌘⇧U tries again */ }
+}

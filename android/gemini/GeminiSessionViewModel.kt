@@ -30,6 +30,8 @@ import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.LookTool
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.MusicTool
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.Narrator
 import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.UserSpeech
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.StageWords
+import com.meta.wearable.dat.externalsampleapps.cameraaccess.ciralia.CiraliaClient
 
 /**
  * What the session is doing, in the wearer's terms rather than the socket's.
@@ -55,6 +57,8 @@ data class GeminiUiState(
     val isModelSpeaking: Boolean = false,
     val errorMessage: String? = null,
     val userTranscript: String = "",
+    /** What Ciralia understood the wearer to mean; shown instead of the raw transcript. */
+    val understood: String = "",
     val aiTranscript: String = "",
     val toolCallStatus: ToolCallStatus = ToolCallStatus.Idle,
     val openClawConnectionState: OpenClawConnectionState = OpenClawConnectionState.NotConfigured,
@@ -79,6 +83,9 @@ class GeminiSessionViewModel : ViewModel() {
         private const val SLOW_CONNECT_MS = 1_200L
 
         /** Spoken by the wearer to close the mic, matched locally. */
+        /** How long the transcript must be quiet before a stage reply is sent. */
+        private const val STAGE_SETTLE_MS = 700L
+
         private val STOP_PHRASE =
             Regex("\\b(stop|quit|cancel|end)\\s+(the\\s+)?listen(ing)?\\b|\\bstop listening\\b|\\bgo to sleep\\b|\\bthat'?s all for now\\b",
                 RegexOption.IGNORE_CASE)
@@ -101,6 +108,7 @@ class GeminiSessionViewModel : ViewModel() {
     // cannot close it either, because HFP kills media-button delivery. So it
     // closes itself: two minutes of silence and it stops, and says so.
     private var idleTimeoutJob: Job? = null
+    private var stageJob: Job? = null
     private var lastHeardAt: Long = 0L
 
     var streamingMode: StreamingMode = StreamingMode.GLASSES
@@ -205,7 +213,10 @@ class GeminiSessionViewModel : ViewModel() {
         }
 
         geminiService.onAudioReceived = { data ->
-            audioManager.playAudio(data)
+            // Dropped while a stage reply is with the worker: the model would
+            // otherwise answer "rehne do" itself ("I've discarded the changes")
+            // before the worker has done anything.
+            if (!StageWords.modelMuted) audioManager.playAudio(data)
         }
 
         // From here on, Ciralia says everything.
@@ -233,12 +244,18 @@ class GeminiSessionViewModel : ViewModel() {
         geminiService.onTurnComplete = {
             // Commit the finished turn to the shared conversation, so the app
             // shows what was actually said rather than a live-updating fragment.
-            CiraliaChat.user(_uiState.value.userTranscript, CiraliaChat.Source.Voice)
-            CiraliaChat.ciralia(_uiState.value.aiTranscript, CiraliaChat.Source.Voice)
+            // The bubble shows what Ciralia understood. Only small talk, where no
+            // request was formed, falls back to the transcript.
+            val last = CiraliaClient.lastIfFresh()
+            CiraliaChat.user(
+                last?.understood?.ifBlank { null } ?: _uiState.value.understood.ifBlank { _uiState.value.userTranscript },
+                CiraliaChat.Source.Voice)
+            CiraliaChat.ciralia(_uiState.value.aiTranscript, CiraliaChat.Source.Voice, last?.trace)
+            CiraliaClient.last = null
             // A real boundary, and more reliable than any silence timer: what
             // they say next is a new utterance no matter how fast they say it.
             UserSpeech.endUtterance()
-            _uiState.value = _uiState.value.copy(userTranscript = "")
+            _uiState.value = _uiState.value.copy(userTranscript = "", understood = "")
         }
 
         geminiService.onInputTranscription = { text ->
@@ -267,12 +284,43 @@ class GeminiSessionViewModel : ViewModel() {
                 CiraliaVoice.speak("Stopped listening.")
                 stopSession()
             }
+
+            // Stage replies ("doosra wala", "ruko", "deploy kar do", "rehne do")
+            // go to the worker from here, not through a tool call the model may
+            // never make. Debounced so the whole utterance is in before it goes.
+            stageJob?.cancel()
+            if (StageWords.matches(heard)) Log.d(TAG, "stage word? armed=${StageWords.armed} heard=\"$heard\"")
+            if (StageWords.armed && StageWords.matches(heard)) {
+                stageJob = viewModelScope.launch {
+                    delay(STAGE_SETTLE_MS)
+                    // recent(), not current(): a fast turn boundary may already have
+                    // moved the utterance into the grace copy.
+                    val said = UserSpeech.recent()
+                    if (!StageWords.matches(said) || StageWords.justHandled) {
+                        Log.d(TAG, "stage word not sent: said=\"$said\" handled=${StageWords.justHandled}")
+                        return@launch
+                    }
+                    Log.d(TAG, "stage reply straight to the worker: \"$said\"")
+                    _uiState.value = _uiState.value.copy(understood = StageWords.meaning(said))
+                    StageWords.markHandled()
+                    StageWords.muteModelUntil = System.currentTimeMillis() + 15_000
+                    audioManager.stopPlayback()
+                    val reply = CiraliaClient.send(said)
+                    StageWords.muteModelUntil = 0
+                    StageWords.markHandled()
+                    Narrator.say(reply.speak)
+                }
+            }
         }
 
         geminiService.onOutputTranscription = { text ->
-            _uiState.value = _uiState.value.copy(
-                aiTranscript = _uiState.value.aiTranscript + text
-            )
+            // Text of a reply whose audio was dropped (StageWords) must not show either:
+            // a caption with no voice behind it is what the wearer saw and reported.
+            if (!StageWords.modelMuted) {
+                _uiState.value = _uiState.value.copy(
+                    aiTranscript = _uiState.value.aiTranscript + text
+                )
+            }
         }
 
         geminiService.onDisconnected = { reason ->
@@ -298,6 +346,12 @@ class GeminiSessionViewModel : ViewModel() {
 
             geminiService.onToolCall = { toolCall ->
                 for (call in toolCall.functionCalls) {
+                    // The model's own reading of the request is the "understood" line,
+                    // unless the app already labelled a stage reply itself.
+                    val asked = call.args["request"]?.toString()?.trim().orEmpty()
+                    if (asked.isNotEmpty() && _uiState.value.understood.isBlank() && !StageWords.justHandled) {
+                        _uiState.value = _uiState.value.copy(understood = asked)
+                    }
                     toolCallRouter?.handleToolCall(call) { response ->
                         geminiService.sendToolResponse(response)
                     }
@@ -385,6 +439,7 @@ class GeminiSessionViewModel : ViewModel() {
             // Connect to Gemini
             geminiService.connect { setupOk ->
                 narrator.cancel()
+                if (setupOk) viewModelScope.launch { CiraliaClient.presence(true) }
                 if (!setupOk) {
                     val msg = when (val state = geminiService.connectionState.value) {
                         is GeminiConnectionState.Error -> state.message
@@ -463,6 +518,8 @@ class GeminiSessionViewModel : ViewModel() {
     }
 
     fun stopSession() {
+        // The overlay on the Mac stops saying "Listening" (CiraliaClient.presence).
+        kotlinx.coroutines.GlobalScope.launch { CiraliaClient.presence(false) }
         // Hand the voice back to the phone. A DeployWatch outlives the session
         // it was started from, and without this it would keep trying to speak
         // through a socket that is closing.

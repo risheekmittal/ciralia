@@ -25,6 +25,18 @@ const MOVE_THROTTLE_MS = 90;
 let hovered = null;
 let lastMoveAt = 0;
 
+// Pointing as a request (2026-12-05): on a page open in presenter mode (?ciralia_presenter=1,
+// which the stage opens), resting the cursor on an element for DWELL_MS sends it. The background
+// also requires the site to be on the allowlist, so ordinary browsing never sends anything.
+const DWELL_MS = 900;
+let dwellTimer = null, lastDwellKey = '', lastDwellAt = 0;
+function presenter() {
+  try {
+    return new URLSearchParams(location.search).get('ciralia_presenter') === '1' ||
+      localStorage.getItem('ciralia_presenter') === '1';
+  } catch { return false; }
+}
+
 // Skip class names that are generated per-build — hashed CSS modules, styled
 // components, Angular scoping. They are unstable between deploys, so a selector
 // built from them is wrong by the time anyone acts on it.
@@ -130,7 +142,18 @@ document.addEventListener('mousemove', (e) => {
   if (el === hovered) return;
   hovered = el;
 
-  // 2026-09-01: this listener now ONLY remembers what is under the cursor. It
+  clearTimeout(dwellTimer);
+  if (presenter()) dwellTimer = setTimeout(() => {
+    if (hovered !== el) return;
+    const key = (cssPath(el) || '') + '|' + (el.textContent || '').trim().slice(0, 40);
+    const t = Date.now();
+    if (key === lastDwellKey && t - lastDwellAt < 60_000) return;   // the same thing again: already sent
+    if (t - lastDwellAt < 3_000) return;                             // at most one send every 3 s
+    lastDwellKey = key; lastDwellAt = t;
+    try { chrome.runtime.sendMessage({ type: 'ciralia-dwell' }); } catch { /* extension reloaded */ }
+  }, DWELL_MS);
+
+  // 2026-09-01 (still true outside presenter mode): this listener ONLY remembers what is under the cursor. It
   // used to also push that to the worker on every settle, and again on every
   // click — ambient context nobody asked for, at one KV write each. That was
   // the whole of the daily KV exhaustion: hundreds of POST /api/context a day

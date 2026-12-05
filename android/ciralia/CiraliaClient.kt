@@ -29,7 +29,7 @@ object CiraliaClient {
 
     private val http = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
-        .readTimeout(45, TimeUnit.SECONDS)   // planner + Vertex, occasionally slow
+        .readTimeout(90, TimeUnit.SECONDS)   // planner + Vertex + a stage compare (render on phone and desktop)
         .build()
 
     /** One thread server-side, so this only groups requests. */
@@ -59,7 +59,17 @@ object CiraliaClient {
         val grounded: Boolean = false,
         /** Where the grounded answer came from. For the log, not for speech. */
         val groundedSources: List<String> = emptyList(),
+        /** What Ciralia understood the request to be (shown instead of the raw transcript). */
+        val understood: String = "",
     )
+
+    /**
+     * The last reply, for the screen: what was understood and a one-line agent trace
+     * ("stage_compare · gemini-3.5-flash-lite · 12.6 s"). Read right after a voice turn ends.
+     */
+    data class Last(val understood: String, val trace: String, val at: Long)
+    @Volatile var last: Last? = null
+    fun lastIfFresh(ms: Long = 30_000): Last? = last?.takeIf { System.currentTimeMillis() - it.at < ms }
 
     /**
      * @param text      what the wearer said, verbatim — do not summarise it.
@@ -80,6 +90,7 @@ object CiraliaClient {
         battery: Int? = null,
         attachTranscript: Boolean = true,
     ): Reply = withContext(Dispatchers.IO) {
+        val sentAt = System.currentTimeMillis()
         val body = JSONObject().apply {
             put("type", type)
             put("text", text)
@@ -125,6 +136,8 @@ object CiraliaClient {
                 // buffer, and the *next* change to a live site would confirm
                 // itself off the previous one's consent.
                 val intent = j.optString("intent", "none")
+                // A stage reply keeps the short-word window open (StageWords).
+                if (intent in StageWords.STAGE_INTENTS) StageWords.arm()
                 if (!j.optBoolean("needs_confirm", false) &&
                     (intent == "deploy" || intent == "rollback")
                 ) UserSpeech.clear()
@@ -143,7 +156,19 @@ object CiraliaClient {
                         buildList { for (i in 0 until arr.length()) add(arr.optString(i)) }
                             .filter { s -> s.isNotBlank() }
                     } ?: emptyList(),
+                    understood = j.optString("understood", ""),
                 ).also {
+                    val secs = (System.currentTimeMillis() - sentAt) / 1000.0
+                    last = Last(
+                        understood = it.understood,
+                        trace = listOfNotNull(
+                            it.intent.takeIf { i -> i.isNotBlank() && i != "none" }?.replace('_', ' '),
+                            it.servedBy?.substringAfter(':'),
+                            if (it.grounded) "Google Search" else null,
+                            String.format(java.util.Locale.US, "%.1f s", secs),
+                        ).joinToString("  ·  "),
+                        at = System.currentTimeMillis(),
+                    )
                     Log.d(
                         TAG,
                         "intent=${it.intent} servedBy=${it.servedBy} " +
@@ -191,6 +216,21 @@ object CiraliaClient {
      * reported. Returns null on any transport problem so the caller keeps
      * polling rather than concluding something.
      */
+    /**
+     * Tell the stage whether this phone's voice session is on, so the Mac overlay only says
+     * "Listening" when it is. One request at start, one at stop; failures are ignored (the
+     * overlay then shows "Mic off", the safe side).
+     */
+    suspend fun presence(listening: Boolean) = withContext(Dispatchers.IO) {
+        runCatching {
+            val req = Request.Builder()
+                .url("${Secrets.ciraliaEndpoint.removeSuffix("/ciralia")}/stage/presence")
+                .addHeader("Authorization", "Bearer ${Secrets.ciraliaToken}")
+                .post(JSONObject().put("listening", listening).toString().toRequestBody(JSON)).build()
+            http.newCall(req).execute().use { Log.d(TAG, "presence listening=$listening -> ${it.code}") }
+        }.onFailure { Log.w(TAG, "presence failed: ${it.message}") }
+    }
+
     /**
      * Send something shared from another app to the capture inbox.
      *
@@ -363,7 +403,7 @@ object CiraliaClient {
         }
     }
 
-    data class Turn(val ts: Long, val via: String, val user: String, val speak: String)
+    data class Turn(val ts: Long, val via: String, val user: String, val speak: String, val understood: String = "")
 
     /** The server-side conversation, oldest first. Null on any failure. */
     suspend fun thread(): List<Turn>? = withContext(Dispatchers.IO) {
@@ -384,6 +424,7 @@ object CiraliaClient {
                             via = t.optString("via", "voice"),
                             user = t.optString("user"),
                             speak = t.optString("speak"),
+                            understood = t.optString("understood"),
                         ))
                     }
                 }
