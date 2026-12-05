@@ -46,8 +46,12 @@ function deployPhrase(env) {
  */
 // Hindi confirmations, built in. All contain the verb "deploy"/"live" plus "kar do"/"karo",
 // so none of them occur in ordinary speech any more than "deploy it" does.
-const HINDI_DEPLOY_ALTS = ['deploy kar do', 'deploy kardo', 'deploy karo', 'deploy kar dijiye', 'live kar do'];
-const HINDI_DEPLOY_DEVA = /(डि|डे)प्ल[ॉो]य\s*(कर\s*दो|करो|कर\s*दीजिए)|लाइव\s*कर\s*दो/;
+// "kardu" and "दीप्लय कर दो" are what Gemini Live's transcription actually wrote for a clearly
+// spoken "deploy kar do" (TTS probe, 2026-12-05). Negation is still checked first, so "mat deploy
+// kar do" never matches.
+const HINDI_DEPLOY_ALTS = ['deploy kar do', 'deploy kardo', 'deploy karo', 'deploy kar dijiye', 'live kar do',
+  'deploy kardu', 'deploy kar du'];
+const HINDI_DEPLOY_DEVA = /(डि|डी|डे|दि|दी|दे)प्ल[ॉोा]?य\s*(कर\s*दो|करो|कर\s*दीजिए|कर\s*दे)|लाइव\s*कर\s*दो/;
 
 function deployPhraseAlts(env) {
   return String(env?.CIRALIA_DEPLOY_PHRASE_ALT || '')
@@ -159,6 +163,15 @@ const HINDI_NO_DEVA = /(मत|नहीं|नही|रुको|रुक ज
 function saidHindiNo(text) {
   const t = String(text || '').toLowerCase();
   return HINDI_NO_LATIN.test(t.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ')) || HINDI_NO_DEVA.test(t);
+}
+
+// Taking back a live change, in either language. Narrower than saidHindiNo on purpose: "mujhe
+// yeh font pasand nahi, check competitors" is a new request, not an undo.
+const TAKE_BACK_LATIN = /\b(rehne do|rahne do|rehene do|hata do|hatao|wapas karo|wapas kar do|undo|undo it|roll it back|roll back|rollback|take it back|revert|revert it|put it back)\b/;
+const TAKE_BACK_DEVA = /(रहने दो|हटा दो|हटाओ|वापस करो|वापस कर दो)/;
+function saidTakeBack(text) {
+  const t = String(text || '').toLowerCase();
+  return TAKE_BACK_LATIN.test(t.replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ')) || TAKE_BACK_DEVA.test(t);
 }
 
 function saidCancel(text) {

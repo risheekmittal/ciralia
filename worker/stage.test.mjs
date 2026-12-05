@@ -34,6 +34,12 @@ test('choosing an option by voice, in English or Hindi', () => {
   assert.equal(pickNumber('the last one', 3), 3);
   assert.equal(pickNumber('first or second, not sure', 3), null);
   assert.equal(pickNumber('the fourth', 3), null);
+  // What Gemini Live's transcription actually returns for spoken Hinglish:
+  assert.equal(pickNumber('दूसरा वाला', 3), 2);
+  assert.equal(pickNumber('पहला वाला', 3), 1);
+  assert.equal(pickNumber('तीसरी', 3), 3);
+  assert.equal(pickNumber('आखिरी वाला', 3), 3);
+  assert.equal(pickNumber('पहला या दूसरा', 3), null);
 });
 
 test('rollback finds the change the wearer means', () => {

@@ -383,10 +383,16 @@ const ORDINALS = [
   [3, /\b(third|teesra|tisra|teesri)\b/],
 ];
 const CARDINALS = [[1, /\b(1|one)\b/], [2, /\b(2|two)\b/], [3, /\b(3|three|teen)\b/]];
+// Gemini Live often writes Hinglish in Devanagari: "doosra wala" came back as "दूसरा वाला".
+// JS \b only knows ASCII word characters, so these are matched as plain substrings.
+const DEVA_ORDINALS = [[1, /पहला|पहली|पहले/], [2, /दूसरा|दूसरी|दूसरे|दुसरा/], [3, /तीसरा|तीसरी|तीसरे/]];
 export function pickNumber(v, max) {
   if (Number.isFinite(Number(v)) && Number(v) >= 1 && Number(v) <= max) return Number(v);
   const t = String(v || '').toLowerCase();
-  if (/\b(last|aakhri|akhri)\b/.test(t)) return max;
+  if (/\b(last|aakhri|akhri)\b/.test(t) || /आखिरी|आख़िरी/.test(t)) return max;
+  const deva = DEVA_ORDINALS.filter(([, re]) => re.test(t)).map(([n]) => n).filter(n => n <= max);
+  if (deva.length === 1) return deva[0];
+  if (deva.length > 1) return null;
   // Bare "do" and "ek" are left out on purpose: "kar do", "ek baar" are not numbers.
   for (const table of [ORDINALS, CARDINALS]) {
     const hits = table.filter(([, re]) => re.test(t)).map(([n]) => n).filter(n => n <= max);
