@@ -1,6 +1,232 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ciralia demo</title>
-<meta http-equiv="refresh" content="0; url=https://github.com/risheekmittal/ciralia#what-works-today">
-<style>body{font:16px/1.5 system-ui,sans-serif;background:#07080A;color:#ECEEF1;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}a{color:#8B7CFF}</style>
-</head><body><p>Ciralia: <a href="https://github.com/risheekmittal/ciralia#what-works-today">see it working (real footage)</a> · <a href="https://youtu.be/XJ0f8T_ywMg">demo video</a></p></body></html>
+<meta name="description" content="Ciralia: a voice-first operator in Hindi, English and Hinglish, built on Gemini Live. Walk through a real run and try its safety check.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#07080A;--bg2:#0E1015;--bg3:#151821;--ink:#ECEEF1;--dim:#9AA1AD;--faint:#5A606B;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
+  --violet:#8B7CFF;--cyan:#5EEAD4;--green:#34D399;--amber:#F5B544;--red:#FF6B6B;--blue:#7AB8FF}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--cyan)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{padding:56px 0 28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:.01em}
+.orb{width:14px;height:14px;border-radius:50%;background:linear-gradient(135deg,var(--violet),var(--cyan));box-shadow:0 0 18px rgba(139,124,255,.6)}
+h1{font:400 clamp(38px,6vw,64px)/1.05 "Instrument Serif",serif;margin:22px 0 14px;letter-spacing:-.01em}
+h1 em{background:linear-gradient(90deg,var(--violet),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{color:var(--dim);max-width:720px;font-size:18px;margin:0}
+.links{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line2);background:var(--bg2);color:var(--ink);padding:10px 16px;border-radius:999px;font:500 14px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn:hover{border-color:var(--violet)}
+.btn.primary{background:linear-gradient(90deg,var(--violet),#6f8cff);border-color:transparent;color:#fff}
+section{padding:40px 0;border-top:1px solid var(--line)}
+h2{font:400 34px/1.1 "Instrument Serif",serif;margin:0 0 6px}
+.sub{color:var(--dim);margin:0 0 22px;max-width:760px}
+.tag{display:inline-block;font:500 11px/1 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.08em;padding:6px 9px;border-radius:999px;border:1px solid var(--line2);color:var(--dim)}
+.tag.real{color:var(--green);border-color:rgba(52,211,153,.4)}
+.tag.mock{color:var(--amber);border-color:rgba(245,181,68,.45)}
+/* steps */
+.steps{display:grid;grid-template-columns:260px 1fr;gap:20px}
+.steplist{display:flex;flex-direction:column;gap:8px}
+.step{text-align:left;border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit}
+.step b{display:block;font-weight:600;font-size:14px}
+.step span{color:var(--dim);font-size:13px}
+.step[aria-selected=true]{border-color:var(--violet);background:linear-gradient(180deg,rgba(139,124,255,.14),rgba(94,234,212,.04))}
+.stage{border:1px solid var(--line);border-radius:18px;background:var(--bg2);overflow:hidden;min-height:300px}
+.stage img{display:block;width:100%;height:auto;background:#000}
+.cap{padding:16px 18px}
+.cap .said{font:400 24px/1.25 "Instrument Serif",serif;margin:8px 0 6px}
+.cap p{margin:0;color:var(--dim)}
+.tg{margin:22px;border-radius:16px;background:#17212B;padding:16px 18px;max-width:520px;font-size:15px}
+.tg .who{color:#6AB2F2;font-weight:600;font-size:14px;margin-bottom:6px}
+/* try */
+.try{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.panel{border:1px solid var(--line);border-radius:18px;background:var(--bg2);padding:20px}
+.ctx{font-size:14px;color:var(--dim);margin:0 0 14px}
+.row{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--line2);color:var(--ink);border-radius:12px;padding:12px 14px;font:inherit}
+input[type=text]:focus{outline:none;border-color:var(--violet)}
+.mic{width:48px;flex:none;border-radius:12px;border:1px solid var(--line2);background:var(--bg3);color:var(--ink);cursor:pointer;font-size:20px}
+.mic.on{background:var(--red);border-color:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(255,107,107,.15)}}
+.lang{display:flex;gap:6px;margin:10px 0 0;font-size:13px;color:var(--dim);align-items:center;flex-wrap:wrap}
+.lang button{border:1px solid var(--line2);background:transparent;color:var(--dim);border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit}
+.lang button[aria-pressed=true]{color:var(--ink);border-color:var(--violet)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{border:1px dashed var(--line2);background:transparent;color:var(--ink);border-radius:999px;padding:7px 12px;cursor:pointer;font:14px Inter,sans-serif}
+.chip:hover{border-style:solid;border-color:var(--cyan)}
+.verdict{border-radius:16px;padding:20px;border:1px solid var(--line2);background:var(--bg3);min-height:190px;display:flex;flex-direction:column;justify-content:center}
+.verdict .k{font:500 11px/1 "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.1em}
+.verdict .t{font:400 30px/1.15 "Instrument Serif",serif;margin:10px 0 6px}
+.verdict .d{color:var(--dim);margin:0}
+.verdict .h{margin-top:14px;font:13px "JetBrains Mono",monospace;color:var(--faint);word-break:break-word}
+.v-deploy{border-color:rgba(52,211,153,.5)} .v-deploy .k{color:var(--green)}
+.v-refuse{border-color:rgba(245,181,68,.5)} .v-refuse .k{color:var(--amber)}
+.v-block{border-color:rgba(255,107,107,.5)} .v-block .k{color:var(--red)}
+.v-rollback{border-color:rgba(255,107,107,.5)} .v-rollback .k{color:var(--red)}
+.v-pick{border-color:rgba(122,184,255,.5)} .v-pick .k{color:var(--blue)}
+.v-other .k,.v-none .k{color:var(--dim)}
+.note{font-size:13px;color:var(--faint);margin-top:12px}
+/* mockups */
+.mocks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.mock{display:block;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--bg2)}
+.mock:hover{border-color:var(--amber)}
+.mock b{display:block;margin:10px 0 4px;font-weight:600}
+.mock span{color:var(--dim);font-size:14px}
+footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px solid var(--line)}
+@media (max-width:820px){.steps,.try{grid-template-columns:1fr}.steplist{flex-direction:row;overflow-x:auto;padding-bottom:4px}.step{min-width:190px}.mocks{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.mocks{grid-template-columns:1fr}header{padding-top:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><span class="orb"></span>Ciralia</div>
+  <h1>Your operator, <em>in your language.</em></h1>
+  <p class="lede">Talk to Ciralia in Hindi, English or Hinglish while you work. It checks competitors and your real visitors, previews changes on your live site, and ships only on your exact words. Built on Gemini Live and Gemini on Vertex AI for <i>Build with Google Gemini</i>.</p>
+  <div class="links">
+    <a class="btn primary" href="https://youtu.be/XJ0f8T_ywMg" target="_blank" rel="noopener">▶ Watch the demo</a>
+    <a class="btn" href="#try">Try the safety check</a>
+    <a class="btn" href="https://github.com/risheekmittal/ciralia" target="_blank" rel="noopener">Code on GitHub</a>
+  </div>
+</header>
+
+<section id="run">
+  <span class="tag real">Real footage · 6 Dec 2026, 6:45–7:33 PM IST</span>
+  <h2>Walk through the real run</h2>
+  <p class="sub">One unedited run on a live site, switchwithai.com. Ciralia needs a voice, a phone and a Mac in the same session, so the run itself can't be operated from a link. Click each step to see the frame from the recording.</p>
+  <div class="steps">
+    <div class="steplist" role="tablist" id="steplist"></div>
+    <div class="stage" id="stage"></div>
+  </div>
+</section>
+
+<section id="try">
+  <span class="tag real">Live · runs Ciralia's production code</span>
+  <h2>Try it: would this line ship?</h2>
+  <p class="sub">Before a live site changes, every spoken line goes through Ciralia's matchers, checked against what the microphone heard and never against what the model thinks you meant. Speak or type a line and see the decision, from the same code. It only decides: nothing on any site changes from this page, and nothing you say is stored.</p>
+  <div class="try">
+    <div class="panel">
+      <p class="ctx">The moment: three font options are on screen and option 2 is previewed, for you only.</p>
+      <form class="row" id="f">
+        <input type="text" id="q" maxlength="200" placeholder="e.g. Haan, theek hai" autocomplete="off" aria-label="A line to say to Ciralia">
+        <button type="button" class="mic" id="mic" title="Speak" aria-label="Speak">🎙</button>
+      </form>
+      <div class="lang" id="lang">Speech: <button type="button" data-l="en-IN" aria-pressed="true">Hinglish / English</button><button type="button" data-l="hi-IN" aria-pressed="false">हिंदी</button></div>
+      <div class="chips" id="chips"></div>
+      <p class="note">Speech uses your browser's own recognition (Chrome works best). In the app, Gemini Live hears you.</p>
+    </div>
+    <div class="verdict v-none" id="v" aria-live="polite">
+      <div class="k">Waiting</div>
+      <div class="t">Say something</div>
+      <p class="d">Try "Haan, theek hai", then "Deploy kar do".</p>
+    </div>
+  </div>
+</section>
+
+<section id="next">
+  <span class="tag mock">Mockups · Coming by 18 Dec</span>
+  <h2>What's next, by the finale</h2>
+  <p class="sub">Not built yet, shown as labelled mockups. Each opens and plays in a new tab (press Space to replay).</p>
+  <div class="mocks">
+    <a class="mock" href="act2-mockups/a-fix-slide.html" target="_blank" rel="noopener"><span class="tag mock">Mockup</span><b>"Slide 4 theek karo"</b><span>A slide breaks mid-pitch; Ciralia re-renders it.</span></a>
+    <a class="mock" href="act2-mockups/b-what-today.html" target="_blank" rel="noopener"><span class="tag mock">Mockup</span><b>"Aaj mujhe kya karna chahiye?"</b><span>GA4, Search Console, Ads, Gmail and Calendar in one answer.</span></a>
+    <a class="mock" href="act2-mockups/c-while-away.html" target="_blank" rel="noopener"><span class="tag mock">Mockup</span><b>While you were away</b><span>What got done, and what still waits for you.</span></a>
+    <a class="mock" href="act2-mockups/d-architecture.html" target="_blank" rel="noopener"><span class="tag mock">Mockup</span><b>How Ciralia works</b><span>Each part marked live today or by 18 Dec.</span></a>
+  </div>
+</section>
+
+<footer>Ciralia · Built by Risheek Mittal for Build with Google Gemini (Hack2skill), December 2026 · <a href="https://github.com/risheekmittal/ciralia">github.com/risheekmittal/ciralia</a></footer>
+</div>
+
+<script>
+const STEPS = [
+  { t: '6:45 PM', b: 'The heads-up', s: 'A real Telegram message', said: 'Playing GTA 6. The phone buzzes.',
+    p: 'Ciralia saw a "Client call" on the calendar 14 minutes away and sent this, on its own.', tg: true },
+  { t: '7:31 PM', b: 'Pull up the stage', s: 'Phone · session · site', img: 'proof/01.jpg',
+    said: '"Pull up my phone, the session and my website."',
+    p: 'The phone mirror, Ciralia\'s session feed and the live site, arranged in about 5 seconds. The card top right says what Ciralia understood.' },
+  { t: '7:32 PM', b: 'Point and ask', s: 'Competitors + 3 options', img: 'proof/02.jpg',
+    said: '"Analyze the competitor… find a better font."',
+    p: 'Pointing at the heading. Ciralia pulls in two competitors and the real visitor split (45% of 718 sessions on phones, Microsoft Clarity); Gemini proposes three fonts, each rendered on the real page, desktop and phone.' },
+  { t: '7:32 PM', b: 'Pick one', s: 'Preview for you only', img: 'proof/03.jpg',
+    said: '"Pehla wala."',
+    p: 'Option 1 is previewed on the site for the presenter only, with a phone-width view next to it. Visitors still see the original.' },
+  { t: '7:33 PM', b: 'Deploy kar do', s: 'Live + pull request', img: 'proof/04.jpg',
+    said: '"Deploy kar do."',
+    p: 'The exact words, matched against the microphone transcript: the font is live for every visitor and a pull request opens on the site\'s repository.' },
+  { t: '7:33 PM', b: 'Rehne do', s: 'Gone, PR closed', img: 'proof/05.jpg',
+    said: '"Rehne do."',
+    p: 'One word takes it back: removed for every visitor, and the pull request is closed.' },
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const list = document.getElementById('steplist'), stage = document.getElementById('stage');
+function show(i) {
+  const st = STEPS[i];
+  [...list.children].forEach((b, j) => b.setAttribute('aria-selected', String(j === i)));
+  stage.innerHTML = (st.tg
+    ? '<div class="tg"><div class="who">Ciralia</div>📅 <b>Client call</b> in 14 minutes (18:59 IST).<br>When you sit down, say “Ciralia, pull up the phone screen, the session and my website.”</div>'
+    : '<img src="' + st.img + '" alt="' + esc(st.b) + ', frame from the recording" loading="lazy">')
+    + '<div class="cap"><span class="tag real">' + esc(st.t) + ' IST</span><div class="said">' + esc(st.said) + '</div><p>' + esc(st.p) + '</p></div>';
+}
+STEPS.forEach((st, i) => {
+  const b = document.createElement('button');
+  b.className = 'step'; b.setAttribute('role', 'tab');
+  b.innerHTML = '<b>' + (i + 1) + '. ' + esc(st.b) + '</b><span>' + esc(st.s) + '</span>';
+  b.onclick = () => show(i);
+  list.appendChild(b);
+});
+show(0);
+
+// Try it
+const API = 'https://ciralia.com/api/demo/hear';
+const LABEL = { deploy: 'Ships', refuse: 'Refused', block: 'Blocked', rollback: 'Taken back', pick: 'Preview only', other: 'Not a stage word', none: 'Waiting' };
+const v = document.getElementById('v'), q = document.getElementById('q');
+let seq = 0;
+async function decide(text) {
+  text = String(text || '').trim(); if (!text) return;
+  const n = ++seq;
+  v.className = 'verdict v-none'; v.innerHTML = '<div class="k">Checking</div><div class="t">…</div>';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ text }) });
+    const d = await r.json(); if (n !== seq) return;
+    v.className = 'verdict v-' + d.kind;
+    v.innerHTML = '<div class="k">' + esc(LABEL[d.kind] || d.kind) + '</div><div class="t">' + esc(d.title) + '</div><p class="d">' + esc(d.detail) + '</p><div class="h">heard: “' + esc(d.heard) + '”</div>';
+  } catch (e) {
+    if (n !== seq) return;
+    v.className = 'verdict v-none'; v.innerHTML = '<div class="k">Offline</div><div class="t">Couldn\'t reach Ciralia</div><p class="d">Try again in a moment.</p>';
+  }
+}
+document.getElementById('f').onsubmit = e => { e.preventDefault(); decide(q.value); };
+['Haan, theek hai', 'Deploy kar do', 'Nahi, deploy mat karo', 'Doosra wala', 'Nahi, doosra wala hi acha tha, usko deploy kar do', 'Ruko, abhi nahi', 'Rehne do', 'Yes, go ahead']
+  .forEach(t => { const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = t; c.onclick = () => { q.value = t; decide(t); }; document.getElementById('chips').appendChild(c); });
+
+// Speech (the browser's own recognition)
+let lang = 'en-IN';
+document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
+  lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+});
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById('mic');
+if (!SR) { mic.disabled = true; mic.title = 'Speech needs Chrome'; mic.style.opacity = .4; }
+else {
+  let rec = null;
+  mic.onclick = () => {
+    if (rec) { rec.stop(); return; }
+    rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1;
+    mic.classList.add('on');
+    rec.onresult = e => { const r = e.results[e.results.length - 1]; q.value = r[0].transcript; if (r.isFinal) decide(q.value); };
+    rec.onend = () => { mic.classList.remove('on'); rec = null; };
+    rec.onerror = () => { mic.classList.remove('on'); rec = null; };
+    rec.start();
+  };
+}
+</script>
+</body>
+</html>
