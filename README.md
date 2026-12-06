@@ -7,6 +7,8 @@ back with one word. Nothing reaches production unless you say the exact words.
 
 Built for **Build with Google Gemini** (Hack2skill), December 2026.
 
+**[Try the interactive demo →](https://risheekmittal.github.io/ciralia/)** walk through the real run, and check whether a line would ship using Ciralia's own code.
+
 ## What works today
 
 ### See it working (real footage, 6 Dec 2026, 7:31–7:33 PM IST)
