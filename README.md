@@ -9,6 +9,22 @@ Built for **Build with Google Gemini** (Hack2skill), December 2026.
 
 ## What works today
 
+### See it working (real footage, 6 Dec 2026, 7:31–7:33 PM IST)
+
+Ciralia needs a voice, a phone and a Mac on the same session, so it can't be operated from a link.
+This is one unedited run on the live site, from the demo video
+([watch it on YouTube](https://youtu.be/XJ0f8T_ywMg)):
+
+| | |
+|---|---|
+| ![Layout](docs/proof/01.jpg) | ![Compare](docs/proof/02.jpg) |
+| **1.** *"Pull up my phone, the session and my website"*: phone mirror · Ciralia's session feed · the live site, arranged in ~5 s | **2.** *"Analyze the competitor… find a better font"* (pointing at the heading): three fonts rendered on the real page, desktop and phone, next to two competitors, with the real visitor split (45% of 718 sessions on phones, Microsoft Clarity) |
+| ![Preview](docs/proof/03.jpg) | ![PR open](docs/proof/04.jpg) |
+| **3.** *"Pehla wala"*: option 1 previewed on the site for the presenter only, plus a phone-width view | **4.** *"Deploy kar do"*: live for every visitor, and a pull request opens on the site's repository |
+| ![PR closed](docs/proof/05.jpg) | |
+| **5.** *"Rehne do"*: the change is gone for every visitor and the pull request is closed | |
+
+
 The demo video's first act is real footage of this flow on a live site
 ([switchwithai.com](https://www.switchwithai.com)):
 
