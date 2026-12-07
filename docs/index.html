@@ -73,6 +73,7 @@ input[type=text]:focus{outline:none;border-color:var(--violet)}
 .v-rollback{border-color:rgba(255,107,107,.5)} .v-rollback .k{color:var(--red)}
 .v-pick{border-color:rgba(122,184,255,.5)} .v-pick .k{color:var(--blue)}
 .v-other .k,.v-none .k{color:var(--dim)}
+.ans{font:400 22px/1.35 "Instrument Serif",serif;color:var(--ink);margin:10px 0 8px}
 .note{font-size:13px;color:var(--faint);margin-top:12px}
 /* mockups */
 .mocks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -148,9 +149,9 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
 </section>
 
 <section id="ask">
-  <span class="tag real">Live · Gemini on Vertex AI · dry run, nothing executes</span>
-  <h2>Ask Ciralia anything: what would it do?</h2>
-  <p class="sub">Say or type a request, in Hinglish, Hindi or English. Short stage words go to the safety layer first, exactly as in the app; everything else goes to Ciralia's real planner (Gemini), which picks one of its actions. This is a dry run with no account behind it: you see the action it chose and whether it would wait for your exact words, but nothing runs and nothing is stored.</p>
+  <span class="tag real">Live · Gemini on Vertex AI · real data · nothing executes</span>
+  <h2>Ask Ciralia anything</h2>
+  <p class="sub">Ask in Hinglish, Hindi or English. Short stage words go to the safety layer first, exactly as in the app; everything else goes to Ciralia's real planner (Gemini), which picks an action, and Ciralia answers in its own words from live data: website traffic, Search Console, Google Ads volume and its own activity. Money stays private (no spend, costs or revenue). Actions never run from this page, and nothing you ask is stored.</p>
   <div class="try">
     <div class="panel">
       <form class="row" id="f2">
@@ -158,12 +159,12 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
         <button type="button" class="mic" id="mic2" title="Speak" aria-label="Speak">🎙</button>
       </form>
       <div class="chips" id="chips2"></div>
-      <p class="note">In the app the same planner also sees what's under your cursor, your memory and your live data; here it sees only the names of the connected tools.</p>
+      <p class="note">In the app Ciralia also sees what's under your cursor, its memory, your inbox and calendar. Here it sees only the public slice: traffic, Search Console, ad clicks and conversions, and its own activity.</p>
     </div>
     <div class="verdict v-none" id="v2" aria-live="polite">
       <div class="k">Waiting</div>
       <div class="t">Ask something</div>
-      <p class="d">Try "Aaj mujhe kya karna chahiye?"</p>
+      <p class="d">Try "Is hafte ads ka kya haal hai?"</p>
     </div>
   </div>
 </section>
@@ -334,8 +335,8 @@ async function plan(text) {
     const kind = d.path === 'safety' ? (['deploy','refuse','block','rollback','pick'].includes(d.intent) ? d.intent : 'other') : (d.needs_approval ? 'refuse' : (d.intent === 'none' ? 'other' : 'pick'));
     v2.className = 'verdict v-' + kind;
     v2.innerHTML = '<div class="k">' + (d.path === 'safety' ? 'Safety layer' : 'Gemini planner · ' + esc(d.intent)) + (d.ms ? ' · ' + d.ms + ' ms' : '') + '</div>'
-      + '<div class="t">' + esc(d.label) + '</div>'
-      + (d.understood ? '<p class="d">' + esc(d.understood) + '</p>' : '')
+      + (d.answer ? '<p class="ans">' + esc(d.answer) + '</p><p class="d" style="font-size:13px">Action: ' + esc(d.label) + '</p>'
+                  : '<div class="t">' + esc(d.label) + '</div>' + (d.understood ? '<p class="d">' + esc(d.understood) + '</p>' : ''))
       + (d.path === 'planner' ? '<p class="d" style="margin-top:8px">' + (d.needs_approval ? 'Would wait for your exact words before running.' : (d.intent === 'none' ? 'No action: Ciralia would just reply.' : 'Runs without a confirmation (it changes nothing public).')) + '</p>' : '')
       + '<div class="h">heard: “' + esc(d.heard) + '”</div>';
   } catch (e) {
@@ -344,7 +345,7 @@ async function plan(text) {
   }
 }
 document.getElementById('f2').onsubmit = e => { e.preventDefault(); plan(q2.value); };
-['Aaj mujhe kya karna chahiye?', 'Is hafte ads ka kya haal hai?', 'Competitors ka pricing check karo', 'Isko dekho, better font dhoondo', 'LinkedIn ke liye ek post likh do', 'Pull up the phone screen, the session and my website', 'Deploy kar do', 'Rehne do']
+['Aaj mujhe kya karna chahiye?', 'Is hafte ads ka kya haal hai?', 'Kitne conversions aaye ads se?', 'Search Console pe kya chal raha hai?', 'Ciralia ka agent kya kar raha hai?', 'What did you deploy this week?', 'LinkedIn ke liye ek post likh do', 'Deploy kar do', 'Rehne do']
   .forEach(t => { const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = t; c.onclick = () => { q2.value = t; plan(t); }; document.getElementById('chips2').appendChild(c); });
 
 // Speech (the browser's own recognition)
