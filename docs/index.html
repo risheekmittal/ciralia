@@ -80,6 +80,20 @@ input[type=text]:focus{outline:none;border-color:var(--violet)}
 .mock:hover{border-color:var(--amber)}
 .mock b{display:block;margin:10px 0 4px;font-weight:600}
 .mock span{color:var(--dim);font-size:14px}
+/* logs */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.card{border:1px solid var(--line);border-radius:18px;background:var(--bg2);padding:20px}
+.card h3{font:400 26px/1.15 "Instrument Serif",serif;margin:10px 0 8px}
+.card p{color:var(--dim);margin:0 0 10px}
+.card .src{font:12px "JetBrains Mono",monospace;color:var(--faint);margin-top:10px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t td,table.t th{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--faint);font:500 11px "JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.06em;border-top:0}
+table.t .num{font:500 15px "JetBrains Mono",monospace;white-space:nowrap}
+.lock{color:var(--amber)} .ok{color:var(--green)}
+.heard{font:13px "JetBrains Mono",monospace;color:var(--dim)}
+.wide{grid-column:1/-1}
+@media (max-width:820px){.cards{grid-template-columns:1fr}}
 footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px solid var(--line)}
 @media (max-width:820px){.steps,.try{grid-template-columns:1fr}.steplist{flex-direction:row;overflow-x:auto;padding-bottom:4px}.step{min-width:190px}.mocks{grid-template-columns:1fr 1fr}}
 @media (max-width:480px){.mocks{grid-template-columns:1fr}header{padding-top:36px}}
@@ -95,6 +109,7 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
     <a class="btn primary" href="https://youtu.be/XJ0f8T_ywMg" target="_blank" rel="noopener">▶ Watch the demo</a>
     <a class="btn" href="#try">Try the safety check</a>
     <a class="btn" href="#ask">Ask Ciralia</a>
+    <a class="btn" href="#logs">From its logs</a>
     <a class="btn" href="https://github.com/risheekmittal/ciralia" target="_blank" rel="noopener">Code on GitHub</a>
   </div>
 </header>
@@ -153,6 +168,65 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
   </div>
 </section>
 
+<section id="logs">
+  <span class="tag real">Real · from Ciralia's own logs and records</span>
+  <h2>What Ciralia does on its own</h2>
+  <p class="sub">Numbers straight from Ciralia's change log, its agent's scorecard and its alerts, as of 7 Dec 2026. Nothing here is a mockup.</p>
+  <div class="cards">
+    <div class="card">
+      <span class="tag real">Change log · 4–6 Dec</span>
+      <h3>15 live changes by voice, every one taken back</h3>
+      <p>In three days of testing (spoken and scripted runs), 15 font changes went live on switchwithai.com through Ciralia's voice path. From 5 Dec each one also opened its own pull request: 9 PRs, #160 to #168, every one closed when the change was taken back with "rehne do".</p>
+      <p>The live site is on its original font now: 0 bytes of live patches.</p>
+      <div class="src">source: Ciralia change ledger · GitHub pull requests</div>
+    </div>
+    <div class="card">
+      <span class="tag real">ADK agent · scorecard</span>
+      <h3>The agent earns its permissions</h3>
+      <p>Ciralia's agent runs on a VM and checks in every 5 minutes. It starts read-only and unlocks more only by being right.</p>
+      <table class="t">
+        <tr><th>Level</th><th>Score</th><th>Evidence</th></tr>
+        <tr><td>See</td><td class="num ok">25/25</td><td>covers 8 of 8 data sources</td></tr>
+        <tr><td>Judge</td><td class="num">11/25</td><td>6 of 13 proposals accepted; 5 of 11 predictions came true</td></tr>
+        <tr><td>Act, reversibly</td><td class="num lock">locked</td><td>needs Judge ≥ 15/25; it holds no write tool</td></tr>
+        <tr><td>Change the code</td><td class="num lock">0</td><td>0 of 5 agent pull requests merged yet</td></tr>
+      </table>
+      <div class="src">source: agent heartbeat and ownership scores, 7 Dec 1:48 PM IST</div>
+    </div>
+    <div class="card">
+      <span class="tag real">Alert · 21 Nov</span>
+      <h3>It watches its own bill</h3>
+      <p>Gemini spend has a monthly cap of ₹500. When it reached ₹350 (70%), Ciralia moved its quality calls to cheaper models on its own, and said so.</p>
+      <div class="src">source: Ciralia triage alert "Gemini budget at 70% of ₹500"</div>
+    </div>
+    <div class="card">
+      <span class="tag real">Measured · 6–7 Dec</span>
+      <h3>How fast it answers</h3>
+      <table class="t">
+        <tr><td>Card shows "On it" after you speak</td><td class="num">1.0 s</td></tr>
+        <tr><td>Screen arranged: phone · session · site</td><td class="num">≈ 5 s</td></tr>
+        <tr><td>Planner picks an action (Gemini 3.5 Flash-Lite)</td><td class="num">1.1–2.6 s</td></tr>
+        <tr><td>Competitors + 3 options rendered on desktop and phone</td><td class="num">17–25 s</td></tr>
+        <tr><td>Safety check on an approval</td><td class="num">instant</td></tr>
+      </table>
+      <div class="src">source: timed runs against production</div>
+    </div>
+    <div class="card wide">
+      <span class="tag real">Voice log · 5–6 Dec</span>
+      <h3>Heard vs understood</h3>
+      <p>Speech recognition gets things wrong. These are real transcripts from the runs, and what Ciralia did with each.</p>
+      <table class="t">
+        <tr><th>What the mic heard</th><th>What Ciralia did</th></tr>
+        <tr><td class="heard">"analyze the competitor on the screen and find a better phone"</td><td>Understood "font" from the pointed heading: checked two competitors and rendered three fonts.</td></tr>
+        <tr><td class="heard">"pull up my phone session and my website on the screen"</td><td>Arranged the phone mirror, the session feed and the site, side by side.</td></tr>
+        <tr><td class="heard">"{}DEPLOY kardo."</td><td>Matched the exact deploy words: live for every visitor, pull request #168 opened.</td></tr>
+        <tr><td class="heard">"employ a bird of" <span style="color:var(--faint)">(meant: deploy kar do)</span></td><td>Not an approval, so nothing shipped. On 5 Dec this line also quietly ended the wait, and the correct "Deploy it." that followed had nothing to confirm. Fixed the same night: the deploy now keeps waiting and Ciralia says <i>"I heard 'employ a bird of'. Say deploy kar do to make it live, or rehne do."</i></td></tr>
+      </table>
+      <div class="src">source: Ciralia conversation log (heard / understood / reply)</div>
+    </div>
+  </div>
+</section>
+
 <section id="next">
   <span class="tag mock">Mockups · Coming by 18 Dec</span>
   <h2>What's next, by the finale</h2>
@@ -165,7 +239,7 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
   </div>
 </section>
 
-<footer>Ciralia · Built by Risheek Mittal for Build with Google Gemini (Hack2skill), December 2026 · <a href="https://github.com/risheekmittal/ciralia">github.com/risheekmittal/ciralia</a></footer>
+<footer>This page counts visits anonymously: one number per day, nothing about you. Ciralia · Built by Risheek Mittal for Build with Google Gemini (Hack2skill), December 2026 · <a href="https://github.com/risheekmittal/ciralia">github.com/risheekmittal/ciralia</a></footer>
 </div>
 
 <script>
@@ -202,10 +276,19 @@ STEPS.forEach((st, i) => {
   const b = document.createElement('button');
   b.className = 'step'; b.setAttribute('role', 'tab');
   b.innerHTML = '<b>' + (i + 1) + '. ' + esc(st.b) + '</b><span>' + esc(st.s) + '</span>';
-  b.onclick = () => show(i);
+  b.onclick = () => { show(i); if (i) count('run'); };
   list.appendChild(b);
 });
 show(0);
+
+// Anonymous counter: one number per day and event, nothing about the visitor.
+const seen = new Set();
+function count(ev) { if (seen.has(ev)) return; seen.add(ev);
+  try { navigator.sendBeacon('https://ciralia.com/api/demo/beacon', new Blob([ev], { type: 'text/plain' })); } catch (e) {} }
+count('view');
+document.querySelectorAll('a[href*="youtu"]').forEach(a => a.addEventListener('click', () => count('video')));
+document.querySelectorAll('.mock').forEach(a => a.addEventListener('click', () => count('mock')));
+if ('IntersectionObserver' in window) new IntersectionObserver((es, o) => es.forEach(e => { if (e.isIntersecting) { count('logs'); o.disconnect(); } }), { threshold: .3 }).observe(document.getElementById('logs'));
 
 // Try it
 const API = 'https://ciralia.com/api/demo/hear';
@@ -213,7 +296,7 @@ const LABEL = { deploy: 'Ships', refuse: 'Refused', block: 'Blocked', rollback: 
 const v = document.getElementById('v'), q = document.getElementById('q');
 let seq = 0;
 async function decide(text) {
-  text = String(text || '').trim(); if (!text) return;
+  text = String(text || '').trim(); if (!text) return; count('try');
   const n = ++seq;
   v.className = 'verdict v-none'; v.innerHTML = '<div class="k">Checking</div><div class="t">…</div>';
   try {
@@ -234,7 +317,7 @@ document.getElementById('f').onsubmit = e => { e.preventDefault(); decide(q.valu
 const v2 = document.getElementById('v2'), q2 = document.getElementById('q2');
 let seq2 = 0;
 async function plan(text) {
-  text = String(text || '').trim(); if (!text) return;
+  text = String(text || '').trim(); if (!text) return; count('ask');
   const n = ++seq2;
   v2.className = 'verdict v-none'; v2.innerHTML = '<div class="k">Thinking</div><div class="t">…</div><p class="d">Asking the planner</p>';
   try {
