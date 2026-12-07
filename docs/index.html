@@ -94,6 +94,7 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
   <div class="links">
     <a class="btn primary" href="https://youtu.be/XJ0f8T_ywMg" target="_blank" rel="noopener">▶ Watch the demo</a>
     <a class="btn" href="#try">Try the safety check</a>
+    <a class="btn" href="#ask">Ask Ciralia</a>
     <a class="btn" href="https://github.com/risheekmittal/ciralia" target="_blank" rel="noopener">Code on GitHub</a>
   </div>
 </header>
@@ -109,7 +110,7 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
 </section>
 
 <section id="try">
-  <span class="tag real">Live · runs Ciralia's production code</span>
+  <span class="tag real">Live · Ciralia's own approval rules, on its server · no Gemini, nothing ships</span>
   <h2>Try it: would this line ship?</h2>
   <p class="sub">Before a live site changes, every spoken line goes through Ciralia's matchers, checked against what the microphone heard and never against what the model thinks you meant. Speak or type a line and see the decision, from the same code. It only decides: nothing on any site changes from this page, and nothing you say is stored.</p>
   <div class="try">
@@ -127,6 +128,27 @@ footer{padding:36px 0 60px;color:var(--faint);font-size:14px;border-top:1px soli
       <div class="k">Waiting</div>
       <div class="t">Say something</div>
       <p class="d">Try "Haan, theek hai", then "Deploy kar do".</p>
+    </div>
+  </div>
+</section>
+
+<section id="ask">
+  <span class="tag real">Live · Gemini on Vertex AI · dry run, nothing executes</span>
+  <h2>Ask Ciralia anything: what would it do?</h2>
+  <p class="sub">Say or type a request, in Hinglish, Hindi or English. Short stage words go to the safety layer first, exactly as in the app; everything else goes to Ciralia's real planner (Gemini), which picks one of its actions. This is a dry run with no account behind it: you see the action it chose and whether it would wait for your exact words, but nothing runs and nothing is stored.</p>
+  <div class="try">
+    <div class="panel">
+      <form class="row" id="f2">
+        <input type="text" id="q2" maxlength="200" placeholder="e.g. Is hafte ads ka kya haal hai?" autocomplete="off" aria-label="A request for Ciralia">
+        <button type="button" class="mic" id="mic2" title="Speak" aria-label="Speak">🎙</button>
+      </form>
+      <div class="chips" id="chips2"></div>
+      <p class="note">In the app the same planner also sees what's under your cursor, your memory and your live data; here it sees only the names of the connected tools.</p>
+    </div>
+    <div class="verdict v-none" id="v2" aria-live="polite">
+      <div class="k">Waiting</div>
+      <div class="t">Ask something</div>
+      <p class="d">Try "Aaj mujhe kya karna chahiye?"</p>
     </div>
   </div>
 </section>
@@ -208,25 +230,54 @@ document.getElementById('f').onsubmit = e => { e.preventDefault(); decide(q.valu
 ['Haan, theek hai', 'Deploy kar do', 'Nahi, deploy mat karo', 'Doosra wala', 'Nahi, doosra wala hi acha tha, usko deploy kar do', 'Ruko, abhi nahi', 'Rehne do', 'Yes, go ahead']
   .forEach(t => { const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = t; c.onclick = () => { q.value = t; decide(t); }; document.getElementById('chips').appendChild(c); });
 
+// Ask Ciralia (dry run through the real planner)
+const v2 = document.getElementById('v2'), q2 = document.getElementById('q2');
+let seq2 = 0;
+async function plan(text) {
+  text = String(text || '').trim(); if (!text) return;
+  const n = ++seq2;
+  v2.className = 'verdict v-none'; v2.innerHTML = '<div class="k">Thinking</div><div class="t">…</div><p class="d">Asking the planner</p>';
+  try {
+    const r = await fetch('https://ciralia.com/api/demo/plan', { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ text }) });
+    const d = await r.json(); if (n !== seq2) return;
+    if (d.error) { v2.className = 'verdict v-none'; v2.innerHTML = '<div class="k">Busy</div><div class="t">One moment</div><p class="d">' + esc(d.detail || 'Try again shortly.') + '</p>'; return; }
+    const kind = d.path === 'safety' ? (['deploy','refuse','block','rollback','pick'].includes(d.intent) ? d.intent : 'other') : (d.needs_approval ? 'refuse' : (d.intent === 'none' ? 'other' : 'pick'));
+    v2.className = 'verdict v-' + kind;
+    v2.innerHTML = '<div class="k">' + (d.path === 'safety' ? 'Safety layer' : 'Gemini planner · ' + esc(d.intent)) + (d.ms ? ' · ' + d.ms + ' ms' : '') + '</div>'
+      + '<div class="t">' + esc(d.label) + '</div>'
+      + (d.understood ? '<p class="d">' + esc(d.understood) + '</p>' : '')
+      + (d.path === 'planner' ? '<p class="d" style="margin-top:8px">' + (d.needs_approval ? 'Would wait for your exact words before running.' : (d.intent === 'none' ? 'No action: Ciralia would just reply.' : 'Runs without a confirmation (it changes nothing public).')) + '</p>' : '')
+      + '<div class="h">heard: “' + esc(d.heard) + '”</div>';
+  } catch (e) {
+    if (n !== seq2) return;
+    v2.className = 'verdict v-none'; v2.innerHTML = '<div class="k">Offline</div><div class="t">Couldn\'t reach Ciralia</div><p class="d">Try again in a moment.</p>';
+  }
+}
+document.getElementById('f2').onsubmit = e => { e.preventDefault(); plan(q2.value); };
+['Aaj mujhe kya karna chahiye?', 'Is hafte ads ka kya haal hai?', 'Competitors ka pricing check karo', 'Isko dekho, better font dhoondo', 'LinkedIn ke liye ek post likh do', 'Pull up the phone screen, the session and my website', 'Deploy kar do', 'Rehne do']
+  .forEach(t => { const c = document.createElement('button'); c.className = 'chip'; c.type = 'button'; c.textContent = t; c.onclick = () => { q2.value = t; plan(t); }; document.getElementById('chips2').appendChild(c); });
+
 // Speech (the browser's own recognition)
 let lang = 'en-IN';
 document.querySelectorAll('#lang button').forEach(b => b.onclick = () => {
   lang = b.dataset.l; document.querySelectorAll('#lang button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
 });
-const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = document.getElementById('mic');
-if (!SR) { mic.disabled = true; mic.title = 'Speech needs Chrome'; mic.style.opacity = .4; }
-else {
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function wireMic(mic, input, go) {
+  if (!SR) { mic.disabled = true; mic.title = 'Speech needs Chrome'; mic.style.opacity = .4; return; }
   let rec = null;
   mic.onclick = () => {
     if (rec) { rec.stop(); return; }
     rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.maxAlternatives = 1;
     mic.classList.add('on');
-    rec.onresult = e => { const r = e.results[e.results.length - 1]; q.value = r[0].transcript; if (r.isFinal) decide(q.value); };
+    rec.onresult = e => { const r = e.results[e.results.length - 1]; input.value = r[0].transcript; if (r.isFinal) go(input.value); };
     rec.onend = () => { mic.classList.remove('on'); rec = null; };
     rec.onerror = () => { mic.classList.remove('on'); rec = null; };
     rec.start();
   };
 }
+wireMic(document.getElementById('mic'), q, decide);
+wireMic(document.getElementById('mic2'), q2, plan);
 </script>
 </body>
 </html>
