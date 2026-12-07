@@ -337,7 +337,7 @@ async function plan(text) {
     v2.innerHTML = '<div class="k">' + (d.path === 'safety' ? 'Safety layer' : 'Gemini planner · ' + esc(d.intent)) + (d.ms ? ' · ' + d.ms + ' ms' : '') + '</div>'
       + (d.answer ? '<p class="ans">' + esc(d.answer) + '</p><p class="d" style="font-size:13px">Action: ' + esc(d.label) + '</p>'
                   : '<div class="t">' + esc(d.label) + '</div>' + (d.understood ? '<p class="d">' + esc(d.understood) + '</p>' : ''))
-      + (d.path === 'planner' ? '<p class="d" style="margin-top:8px">' + (d.needs_approval ? 'Would wait for your exact words before running.' : (d.intent === 'none' ? 'No action: Ciralia would just reply.' : 'Runs without a confirmation (it changes nothing public).')) + '</p>' : '')
+      + (d.path === 'planner' ? '<p class="d" style="margin-top:8px">' + (d.needs_approval ? 'In the app this waits for the owner\'s exact words. This page is read-only: nothing ran.' : (d.intent === 'none' ? 'Just an answer. This page is read-only.' : 'In the app this runs straight away (it changes nothing public). This page is read-only: nothing ran.')) + '</p>' : '')
       + '<div class="h">heard: “' + esc(d.heard) + '”</div>';
   } catch (e) {
     if (n !== seq2) return;
